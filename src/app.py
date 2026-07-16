@@ -29,6 +29,7 @@ sentry_sdk.init(
 )
 
 from db import db, init_db
+from modules.localization import localization as l10n
 import models  # noqa: F401  Register SQLAlchemy models with `db`
 from models import (
     Budget,
@@ -52,6 +53,47 @@ def _f(value):
 
 def _date(value):
     return value.isoformat() if value is not None else None
+
+
+def _active_locale():
+    """Resolve the request's locale from ?locale=/?country=/Accept-Language.
+
+    Returns None when there is no request context (e.g. unit tests calling a
+    serializer directly), so serialization stays side-effect free by default.
+    """
+    try:
+        return l10n.resolve_locale_from_request(request)
+    except RuntimeError:
+        # No active request context.
+        return None
+
+
+def _localize_amounts(payload, fields, locale):
+    """Attach a `localization` block to a serialized money-bearing payload.
+
+    `fields` maps output field name -> base (USD) amount. The block carries the
+    resolved locale, currency and per-field converted + formatted values so
+    downstream clients can render location-aware currencies and labels.
+    """
+    if not locale:
+        return payload
+    info = l10n.locale_info(locale)
+    currency = info["currency"]["code"]
+    amounts = {
+        name: {
+            "amount": _f(value),
+            "convertedAmount": l10n.convert_amount(_f(value), currency),
+            "formatted": l10n.format_money(l10n.convert_amount(_f(value), currency), currency),
+        }
+        for name, value in fields.items()
+    }
+    payload["localization"] = {
+        "locale": info["locale"],
+        "language": info["language"]["code"],
+        "currency": currency,
+        "amounts": amounts,
+    }
+    return payload
 
 
 def serialize_department(d):
@@ -126,7 +168,7 @@ def serialize_budget(b):
 
 
 def serialize_customer(c):
-    return {
+    payload = {
         "id": c.id,
         "name": c.name,
         "email": c.email,
@@ -136,10 +178,15 @@ def serialize_customer(c):
         "currentBalance": _f(c.current_balance),
         "status": c.status,
     }
+    return _localize_amounts(
+        payload,
+        {"creditLimit": c.credit_limit, "currentBalance": c.current_balance},
+        _active_locale(),
+    )
 
 
 def serialize_invoice(i):
-    return {
+    payload = {
         "id": i.id,
         "invoiceNumber": i.invoice_number,
         "customerId": i.customer_id,
@@ -150,6 +197,11 @@ def serialize_invoice(i):
         "totalAmount": _f(i.total_amount),
         "status": i.status,
     }
+    return _localize_amounts(
+        payload,
+        {"subtotal": i.subtotal, "taxAmount": i.tax_amount, "totalAmount": i.total_amount},
+        _active_locale(),
+    )
 
 
 def serialize_vendor(v):
@@ -260,6 +312,11 @@ try:
     from modules.inventory import inventory_routes
 except ImportError:
     inventory_routes = None
+
+try:
+    from modules.localization import localization_routes
+except ImportError:
+    localization_routes = None
 
 
 # In-memory storage for created shipments
@@ -381,6 +438,13 @@ def create_app() -> Flask:
                     'description': 'Stock management and automatic reordering',
                     'calls': ['Procurement'],
                     'calledBy': []
+                },
+                {
+                    'name': 'Localization',
+                    'path': '/api/localization',
+                    'description': 'Location-aware currency and language support',
+                    'calls': [],
+                    'calledBy': ['Billing', 'Finance']
                 }
             ],
             'characteristics': {
@@ -3151,6 +3215,9 @@ def create_app() -> Flask:
     
     if inventory_routes:
         app.register_blueprint(inventory_routes.bp, url_prefix='/api/inventory')
+
+    if localization_routes:
+        app.register_blueprint(localization_routes.bp, url_prefix='/api/localization')
     
     # 404 handler
     @app.errorhandler(404)

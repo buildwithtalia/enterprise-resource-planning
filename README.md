@@ -34,6 +34,7 @@ Modules directly import and call each other's route handlers within the same app
 | **Procurement** | `/api/procurement` | Purchase orders, vendor management |
 | **Inventory** | `/api/inventory` | Stock management, automatic reordering |
 | **Supply Chain** | `/api/supply-chain` | Shipments, logistics, carrier management |
+| **Localization** | `/api/localization` | Location-aware currency and language support |
 
 ### Module Dependency Graph
 
@@ -206,6 +207,20 @@ All modules are served from a single application on **http://localhost:3001**.
 | `GET` | `/low-stock` | List low-stock items |
 | `GET` | `/valuation` | Total inventory valuation |
 | `GET` | `/categories` | Inventory breakdown by category |
+
+### Localization (`/api/localization`)
+Location-aware currency and language support. Money-bearing responses
+(invoices, customers) also carry a `localization` block when a locale is
+requested via `?locale=`, `?country=`, or the `Accept-Language` header.
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `GET` | `/locales` | List supported locales (country + language + currency) |
+| `GET` | `/currencies` | List supported currencies |
+| `GET` | `/languages` | List supported languages |
+| `GET` | `/resolve` | Resolve a locale from `?locale=`/`?country=`/`Accept-Language` |
+| `POST` | `/format` | Format a base (USD) amount for a resolved locale |
+| `POST` | `/convert` | Convert an amount between two currencies |
 
 ## Quick Start
 
