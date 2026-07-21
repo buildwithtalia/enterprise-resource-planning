@@ -5,6 +5,9 @@ method: POST
 headers:
   - key: Content-Type
     value: application/json
+  - key: Accept-Language
+    value: en-US
+    description: Used to resolve the customer's currency/language when country is omitted.
 body:
   type: json
   content: |-
@@ -14,6 +17,7 @@ body:
       "phone": "+1-555-0199",
       "address": "123 Business St, Suite 100, New York, NY 10001",
       "creditLimit": 50000.00,
-      "paymentTerms": "Net 30"
+      "paymentTerms": "Net 30",
+      "country": "US"
     }
 order: 3000

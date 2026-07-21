@@ -22,6 +22,9 @@ interface Customer {
   currentBalance: number
   paymentTerms: string
   status: string
+  country: string
+  locale: string
+  currency: string
 }
 
 interface Invoice {
@@ -36,7 +39,22 @@ interface Invoice {
   paidAmount: number
   balanceDue: number
   status: string
+  currency: string
+  locale: string
   items: any[]
+}
+
+// Format a monetary amount in the given currency/locale using the browser's
+// Intl support, falling back to a plain number when the currency is unknown.
+function formatMoney(amount: number, currency = 'USD', locale = 'en-US') {
+  try {
+    return new Intl.NumberFormat(locale || 'en-US', {
+      style: 'currency',
+      currency: currency || 'USD',
+    }).format(amount ?? 0)
+  } catch {
+    return `${(amount ?? 0).toLocaleString()} ${currency || ''}`.trim()
+  }
 }
 
 export default function BillingModule() {
@@ -60,6 +78,9 @@ export default function BillingModule() {
     address: '',
     creditLimit: '',
     paymentTerms: 'Net 30',
+    // Location drives currency + language. Leave blank to let the API resolve
+    // it from the browser's Accept-Language header.
+    country: '',
   })
 
   const [invoiceForm, setInvoiceForm] = useState({
@@ -122,7 +143,7 @@ export default function BillingModule() {
       })
       flashSuccess('Customer created successfully!')
       setShowCreateCustomer(false)
-      setCustomerForm({ name: '', email: '', phone: '', address: '', creditLimit: '', paymentTerms: 'Net 30' })
+      setCustomerForm({ name: '', email: '', phone: '', address: '', creditLimit: '', paymentTerms: 'Net 30', country: '' })
       loadCustomers()
     } catch (err: any) {
       setError(err.response?.data?.message || 'Failed to create customer')
@@ -408,6 +429,26 @@ export default function BillingModule() {
                         className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
                       />
                     </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">Country (localisation)</label>
+                      <select
+                        value={customerForm.country}
+                        onChange={(e) => setCustomerForm({ ...customerForm, country: e.target.value })}
+                        className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      >
+                        <option value="">Auto-detect from browser</option>
+                        <option value="US">United States (USD, en-US)</option>
+                        <option value="GB">United Kingdom (GBP, en-GB)</option>
+                        <option value="DE">Germany (EUR, de-DE)</option>
+                        <option value="FR">France (EUR, fr-FR)</option>
+                        <option value="JP">Japan (JPY, ja-JP)</option>
+                        <option value="CA">Canada (CAD, en-CA)</option>
+                        <option value="AU">Australia (AUD, en-AU)</option>
+                        <option value="IN">India (INR, en-IN)</option>
+                        <option value="BR">Brazil (BRL, pt-BR)</option>
+                      </select>
+                      <p className="mt-1 text-xs text-gray-500">Determines the customer's currency and language.</p>
+                    </div>
                     <div className="grid grid-cols-2 gap-4">
                       <div>
                         <label className="block text-sm font-medium text-gray-700 mb-1">Credit Limit</label>
@@ -482,8 +523,8 @@ export default function BillingModule() {
                         <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{c.name}</td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">{c.email}</td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">{c.phone}</td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-900">${c.currentBalance.toLocaleString()}</td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-900">${c.creditLimit.toLocaleString()}</td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-900">{formatMoney(c.currentBalance, c.currency, c.locale)}</td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-900">{formatMoney(c.creditLimit, c.currency, c.locale)}</td>
                         <td className="px-6 py-4 whitespace-nowrap">
                           <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${statusBadge(c.status)}`}>
                             {c.status}
@@ -521,8 +562,9 @@ export default function BillingModule() {
                     <div><label className="text-sm font-medium text-gray-500">Phone</label><p className="text-base text-gray-900">{selectedCustomer.phone || '—'}</p></div>
                     <div><label className="text-sm font-medium text-gray-500">Address</label><p className="text-base text-gray-900">{selectedCustomer.address || '—'}</p></div>
                     <div className="grid grid-cols-2 gap-4">
-                      <div><label className="text-sm font-medium text-gray-500">Current Balance</label><p className="text-base text-gray-900">${selectedCustomer.currentBalance.toLocaleString()}</p></div>
-                      <div><label className="text-sm font-medium text-gray-500">Credit Limit</label><p className="text-base text-gray-900">${selectedCustomer.creditLimit.toLocaleString()}</p></div>
+                      <div><label className="text-sm font-medium text-gray-500">Current Balance</label><p className="text-base text-gray-900">{formatMoney(selectedCustomer.currentBalance, selectedCustomer.currency, selectedCustomer.locale)}</p></div>
+                      <div><label className="text-sm font-medium text-gray-500">Credit Limit</label><p className="text-base text-gray-900">{formatMoney(selectedCustomer.creditLimit, selectedCustomer.currency, selectedCustomer.locale)}</p></div>
+                      <div><label className="text-sm font-medium text-gray-500">Locale / Currency</label><p className="text-base text-gray-900">{selectedCustomer.locale} · {selectedCustomer.currency}</p></div>
                     </div>
                     <div>
                       <label className="text-sm font-medium text-gray-500">Status</label>
@@ -706,7 +748,7 @@ export default function BillingModule() {
                   <div className="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-lg text-sm text-blue-800">
                     <p><strong>Invoice:</strong> {selectedInvoice.invoiceNumber}</p>
                     <p><strong>Customer:</strong> {customerNameById(selectedInvoice.customerId)}</p>
-                    <p><strong>Balance Due:</strong> ${selectedInvoice.balanceDue.toLocaleString()}</p>
+                    <p><strong>Balance Due:</strong> {formatMoney(selectedInvoice.balanceDue, selectedInvoice.currency, selectedInvoice.locale)}</p>
                   </div>
                   <form onSubmit={handleRecordPayment} className="space-y-4">
                     <div>
@@ -801,8 +843,8 @@ export default function BillingModule() {
                           <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
                             {inv.issueDate} → {inv.dueDate}
                           </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-900">${inv.totalAmount.toLocaleString()}</td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-900">${inv.balanceDue.toLocaleString()}</td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-900">{formatMoney(inv.totalAmount, inv.currency, inv.locale)}</td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-900">{formatMoney(inv.balanceDue, inv.currency, inv.locale)}</td>
                           <td className="px-6 py-4 whitespace-nowrap">
                             <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${statusBadge(isOverdue ? 'overdue' : inv.status)}`}>
                               {isOverdue ? 'overdue' : inv.status}
@@ -860,13 +902,14 @@ export default function BillingModule() {
                       <div><label className="text-sm font-medium text-gray-500">Due Date</label><p className="text-base text-gray-900">{selectedInvoice.dueDate || '—'}</p></div>
                     </div>
                     <div className="grid grid-cols-3 gap-4">
-                      <div><label className="text-sm font-medium text-gray-500">Subtotal</label><p className="text-base text-gray-900">${selectedInvoice.subtotal.toLocaleString()}</p></div>
-                      <div><label className="text-sm font-medium text-gray-500">Tax</label><p className="text-base text-gray-900">${selectedInvoice.taxAmount.toLocaleString()}</p></div>
-                      <div><label className="text-sm font-medium text-gray-500">Total</label><p className="text-base font-semibold text-gray-900">${selectedInvoice.totalAmount.toLocaleString()}</p></div>
+                      <div><label className="text-sm font-medium text-gray-500">Subtotal</label><p className="text-base text-gray-900">{formatMoney(selectedInvoice.subtotal, selectedInvoice.currency, selectedInvoice.locale)}</p></div>
+                      <div><label className="text-sm font-medium text-gray-500">Tax</label><p className="text-base text-gray-900">{formatMoney(selectedInvoice.taxAmount, selectedInvoice.currency, selectedInvoice.locale)}</p></div>
+                      <div><label className="text-sm font-medium text-gray-500">Total</label><p className="text-base font-semibold text-gray-900">{formatMoney(selectedInvoice.totalAmount, selectedInvoice.currency, selectedInvoice.locale)}</p></div>
                     </div>
                     <div className="grid grid-cols-2 gap-4">
-                      <div><label className="text-sm font-medium text-gray-500">Paid</label><p className="text-base text-gray-900">${selectedInvoice.paidAmount.toLocaleString()}</p></div>
-                      <div><label className="text-sm font-medium text-gray-500">Balance Due</label><p className="text-base font-semibold text-gray-900">${selectedInvoice.balanceDue.toLocaleString()}</p></div>
+                      <div><label className="text-sm font-medium text-gray-500">Paid</label><p className="text-base text-gray-900">{formatMoney(selectedInvoice.paidAmount, selectedInvoice.currency, selectedInvoice.locale)}</p></div>
+                      <div><label className="text-sm font-medium text-gray-500">Balance Due</label><p className="text-base font-semibold text-gray-900">{formatMoney(selectedInvoice.balanceDue, selectedInvoice.currency, selectedInvoice.locale)}</p></div>
+                      <div><label className="text-sm font-medium text-gray-500">Currency / Locale</label><p className="text-base text-gray-900">{selectedInvoice.currency} · {selectedInvoice.locale}</p></div>
                     </div>
                     <div>
                       <label className="text-sm font-medium text-gray-500">Status</label>
@@ -882,7 +925,7 @@ export default function BillingModule() {
                         <ul className="mt-1 list-disc list-inside text-sm text-gray-900">
                           {selectedInvoice.items.map((it: any, idx: number) => (
                             <li key={idx}>
-                              {it.description || 'Item'} — qty {it.quantity ?? 1} @ ${Number(it.unitPrice ?? 0).toLocaleString()} = ${Number(it.total ?? 0).toLocaleString()}
+                              {it.description || 'Item'} — qty {it.quantity ?? 1} @ {formatMoney(Number(it.unitPrice ?? 0), selectedInvoice.currency, selectedInvoice.locale)} = {formatMoney(Number(it.total ?? 0), selectedInvoice.currency, selectedInvoice.locale)}
                             </li>
                           ))}
                         </ul>

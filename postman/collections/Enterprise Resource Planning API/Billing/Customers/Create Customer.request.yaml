@@ -31,17 +31,29 @@ description: |-
   | address | string | Yes | Customer's billing address |
   | creditLimit | number | Yes | Maximum credit limit allowed for the customer |
   | paymentTerms | string | Yes | Payment terms (e.g., "Net 30", "Net 60", "Due on Receipt") |
+  | country | string | No | ISO 3166-1 alpha-2 country code. Drives the customer's default currency and language. If omitted, resolved from the `Accept-Language` header, then defaults to `US`. |
+  | locale | string | No | BCP 47 locale (e.g. `de-DE`). Overrides the language inferred from `country`. |
+  | currency | string | No | ISO 4217 currency code (e.g. `EUR`). Overrides the currency inferred from `country`. |
+
+  ## Localisation
+
+  The customer's **currency** and **language** are resolved from their location.
+  Precedence: explicit `locale`/`currency` in the body → `country` → the request's
+  `Accept-Language` header → application defaults (`en-US` / `USD`). The response
+  echoes the resolved `country`, `locale` and `currency`, plus `*Formatted`
+  fields with the amounts rendered in the resolved currency.
 
   ### Example Request Body
 
   ```json
   {
-    "name": "Acme Corporation",
-    "email": "billing@acme.com",
-    "phone": "+1-555-0123",
-    "address": "123 Main St, City, State 12345",
+    "name": "Acme GmbH",
+    "email": "billing@acme.de",
+    "phone": "+49-30-1234567",
+    "address": "Unter den Linden 1, 10117 Berlin",
     "creditLimit": 50000,
-    "paymentTerms": "Net 30"
+    "paymentTerms": "Net 30",
+    "country": "DE"
   }
   ```
 
@@ -52,16 +64,18 @@ description: |-
   ```json
   {
     "id": "cust-789",
-    "name": "Acme Corporation",
-    "email": "billing@acme.com",
-    "phone": "+1-555-0123",
-    "address": "123 Main St, City, State 12345",
+    "name": "Acme GmbH",
+    "email": "billing@acme.de",
+    "phone": "+49-30-1234567",
+    "address": "Unter den Linden 1, 10117 Berlin",
     "creditLimit": 50000,
     "currentBalance": 0,
-    "paymentTerms": "Net 30",
     "status": "active",
-    "createdAt": "2024-01-15T10:30:00Z",
-    "updatedAt": "2024-01-15T10:30:00Z"
+    "country": "DE",
+    "locale": "de-DE",
+    "currency": "EUR",
+    "creditLimitFormatted": "€50,000.00",
+    "currentBalanceFormatted": "€0.00"
   }
   ```
 
@@ -111,15 +125,19 @@ method: POST
 headers:
   - key: Content-Type
     value: application/json
+  - key: Accept-Language
+    value: de-DE
+    description: Used to resolve the customer's currency/language when country is omitted.
 body:
   type: json
   content: |-
     {
-      "name": "Acme Corporation",
-      "email": "billing@acme.com",
-      "phone": "+1-555-0123",
-      "address": "123 Main St, City, State 12345",
+      "name": "Acme GmbH",
+      "email": "billing@acme.de",
+      "phone": "+49-30-1234567",
+      "address": "Unter den Linden 1, 10117 Berlin",
       "creditLimit": 50000,
-      "paymentTerms": "Net 30"
+      "paymentTerms": "Net 30",
+      "country": "DE"
     }
 order: 1000

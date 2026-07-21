@@ -29,6 +29,12 @@ sentry_sdk.init(
 )
 
 from db import db, init_db
+import localization
+from localization import (
+    currency_for_country,
+    format_currency,
+    resolve_locale,
+)
 import models  # noqa: F401  Register SQLAlchemy models with `db`
 from models import (
     Budget,
@@ -126,6 +132,9 @@ def serialize_budget(b):
 
 
 def serialize_customer(c):
+    country = getattr(c, "country", None) or "US"
+    currency = getattr(c, "currency", None) or currency_for_country(country)
+    locale = getattr(c, "locale", None) or "en-US"
     return {
         "id": c.id,
         "name": c.name,
@@ -135,10 +144,18 @@ def serialize_customer(c):
         "creditLimit": _f(c.credit_limit),
         "currentBalance": _f(c.current_balance),
         "status": c.status,
+        # Localisation resolved from the customer's location.
+        "country": country,
+        "locale": locale,
+        "currency": currency,
+        "creditLimitFormatted": format_currency(_f(c.credit_limit), currency),
+        "currentBalanceFormatted": format_currency(_f(c.current_balance), currency),
     }
 
 
 def serialize_invoice(i):
+    currency = getattr(i, "currency", None) or "USD"
+    locale = getattr(i, "locale", None) or "en-US"
     return {
         "id": i.id,
         "invoiceNumber": i.invoice_number,
@@ -149,6 +166,12 @@ def serialize_invoice(i):
         "taxAmount": _f(i.tax_amount),
         "totalAmount": _f(i.total_amount),
         "status": i.status,
+        # Localisation: currency the invoice is denominated in + display strings.
+        "currency": currency,
+        "locale": locale,
+        "subtotalFormatted": format_currency(_f(i.subtotal), currency),
+        "taxAmountFormatted": format_currency(_f(i.tax_amount), currency),
+        "totalAmountFormatted": format_currency(_f(i.total_amount), currency),
     }
 
 
@@ -937,10 +960,42 @@ def create_app() -> Flask:
     # ========================================
     
     # Customer Management
+    # Localisation discovery / resolution
+    @app.route('/api/localization', methods=['GET'])
+    def get_localization():
+        """Resolve and report locale + currency for the caller's location.
+
+        Query params (all optional): ``country`` (ISO 3166-1 alpha-2) and
+        ``locale`` (BCP 47). Falls back to the ``Accept-Language`` header and
+        then application defaults. Also lists the supported currencies/locales.
+        """
+        resolved = resolve_locale(
+            country=request.args.get('country'),
+            accept_language=request.headers.get('Accept-Language'),
+            explicit_locale=request.args.get('locale'),
+        )
+        return jsonify({
+            'resolved': resolved,
+            'supportedCurrencies': localization.SUPPORTED_CURRENCIES,
+            'supportedLocales': localization.SUPPORTED_LOCALES,
+        })
+
     @app.route('/api/billing/customers', methods=['POST'])
     def create_customer():
-        """Create a new customer and persist to DB."""
+        """Create a new customer and persist to DB.
+
+        Localisation (locale/language + currency) is resolved from the
+        customer's location: an explicit ``country``/``locale``/``currency``
+        in the body wins, otherwise it falls back to the request's
+        ``Accept-Language`` header and finally the application defaults.
+        """
         data = request.get_json()
+        resolved = resolve_locale(
+            country=data.get('country'),
+            accept_language=request.headers.get('Accept-Language'),
+            explicit_locale=data.get('locale'),
+        )
+        currency = (data.get('currency') or resolved['currency']).upper()
         cust = Customer(
             id='cust-' + str(int(datetime.utcnow().timestamp() * 1000)),
             name=data.get('name', ''),
@@ -950,6 +1005,9 @@ def create_app() -> Flask:
             credit_limit=data.get('creditLimit', 50000),
             current_balance=0,
             status='active',
+            country=resolved['country'],
+            locale=resolved['locale'],
+            currency=currency,
         )
         db.session.add(cust)
         db.session.commit()
@@ -981,11 +1039,17 @@ def create_app() -> Flask:
             return jsonify({'error': 'Customer not found'}), 404
         current = _f(c.current_balance)
         limit = _f(c.credit_limit)
+        available = round(limit - current, 2)
+        currency = getattr(c, 'currency', None) or 'USD'
         return jsonify({
             'customerId': customer_id,
             'currentBalance': current,
             'creditLimit': limit,
-            'availableCredit': round(limit - current, 2),
+            'availableCredit': available,
+            'currency': currency,
+            'currentBalanceFormatted': format_currency(current, currency),
+            'creditLimitFormatted': format_currency(limit, currency),
+            'availableCreditFormatted': format_currency(available, currency),
         })
     
     # Invoice Management
@@ -1011,6 +1075,20 @@ def create_app() -> Flask:
         total_amount = float(data.get('total') or data.get('totalAmount') or subtotal + tax_amount)
         # Accept both `invoiceDate` (spec) and `issueDate` (legacy)
         issue_date_str = data.get('invoiceDate') or data.get('issueDate')
+        # Localisation: default the invoice currency/locale to the billed
+        # customer's (which was derived from their location); an explicit
+        # `currency`/`locale` in the body overrides.
+        customer = db.session.get(Customer, data.get('customerId')) if data.get('customerId') else None
+        currency = (
+            data.get('currency')
+            or (getattr(customer, 'currency', None) if customer else None)
+            or 'USD'
+        ).upper()
+        locale = (
+            data.get('locale')
+            or (getattr(customer, 'locale', None) if customer else None)
+            or 'en-US'
+        )
         inv = Invoice(
             id='inv-' + str(int(datetime.utcnow().timestamp() * 1000)),
             invoice_number='INV-' + str(int(datetime.utcnow().timestamp())),
@@ -1021,11 +1099,14 @@ def create_app() -> Flask:
             tax_amount=tax_amount,
             total_amount=total_amount,
             status='draft',
+            currency=currency,
+            locale=locale,
         )
         db.session.add(inv)
         db.session.commit()
         result = serialize_invoice(inv)
         result['balanceDue'] = total_amount
+        result['balanceDueFormatted'] = format_currency(total_amount, currency)
         result['items'] = data.get('items', [])
         return jsonify(result), 201
     

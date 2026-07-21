@@ -22,6 +22,7 @@ body:
       ],
       "subtotal": 10000.00,
       "tax": 800.00,
-      "total": 10800.00
+      "total": 10800.00,
+      "currency": "USD"
     }
 order: 3000
