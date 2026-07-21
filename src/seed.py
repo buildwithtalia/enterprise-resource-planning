@@ -106,11 +106,14 @@ def seed() -> None:
         # Customers
         db.session.add_all([
             Customer(id="cust-001", name="Globex Corp", email="ap@globex.com", phone="+1-555-0100",
-                     address="123 Globex Way", credit_limit=100_000, current_balance=24_000, status="active"),
-            Customer(id="cust-002", name="Initech", email="ap@initech.com", phone="+1-555-0101",
-                     address="456 Initech Plaza", credit_limit=75_000, current_balance=12_500, status="active"),
-            Customer(id="cust-003", name="Hooli", email="finance@hooli.com", phone="+1-555-0102",
-                     address="1 Hooli Campus", credit_limit=250_000, current_balance=58_000, status="active"),
+                     address="123 Globex Way", credit_limit=100_000, current_balance=24_000, status="active",
+                     country="US", locale="en-US", currency="USD"),
+            Customer(id="cust-002", name="Initech", email="ap@initech.com", phone="+44-20-5550101",
+                     address="456 Initech Plaza, London", credit_limit=75_000, current_balance=12_500, status="active",
+                     country="GB", locale="en-GB", currency="GBP"),
+            Customer(id="cust-003", name="Hooli", email="finance@hooli.com", phone="+49-30-5550102",
+                     address="1 Hooli Campus, Berlin", credit_limit=250_000, current_balance=58_000, status="active",
+                     country="DE", locale="de-DE", currency="EUR"),
         ])
         db.session.flush()
 
@@ -118,13 +121,16 @@ def seed() -> None:
         db.session.add_all([
             Invoice(id="inv-001", invoice_number="INV-0001", customer_id="cust-001",
                     issue_date=date(2026, 5, 1), due_date=date(2026, 5, 31),
-                    subtotal=22_222, tax_amount=1_778, total_amount=24_000, status="paid"),
+                    subtotal=22_222, tax_amount=1_778, total_amount=24_000, status="paid",
+                    currency="USD", locale="en-US"),
             Invoice(id="inv-002", invoice_number="INV-0002", customer_id="cust-002",
                     issue_date=date(2026, 5, 10), due_date=date(2026, 6, 9),
-                    subtotal=11_574, tax_amount=926, total_amount=12_500, status="sent"),
+                    subtotal=11_574, tax_amount=926, total_amount=12_500, status="sent",
+                    currency="GBP", locale="en-GB"),
             Invoice(id="inv-003", invoice_number="INV-0003", customer_id="cust-003",
                     issue_date=date(2026, 5, 20), due_date=date(2026, 6, 19),
-                    subtotal=53_704, tax_amount=4_296, total_amount=58_000, status="sent"),
+                    subtotal=53_704, tax_amount=4_296, total_amount=58_000, status="sent",
+                    currency="EUR", locale="de-DE"),
         ])
 
         # Vendors

@@ -1,5 +1,14 @@
 $kind: http-request
-description: Create a new invoice. Requires 'billing_manager' or 'admin' role.
+description: |-
+  Create a new invoice. Requires 'billing_manager' or 'admin' role.
+
+  ## Localisation
+
+  Optional `currency` (ISO 4217) and `locale` (BCP 47) fields set the currency
+  the invoice is denominated in and the locale used when rendering/sending it.
+  When omitted, both default to the billed customer's values (which were
+  derived from the customer's location). The response echoes `currency`,
+  `locale` and `*Formatted` money fields rendered in that currency.
 url: "{{baseUrl}}/api/billing/invoices"
 method: POST
 headers:
@@ -22,6 +31,7 @@ body:
       ],
       "subtotal": 6000,
       "tax": 480,
-      "total": 6480
+      "total": 6480,
+      "currency": "EUR"
     }
 order: 1000

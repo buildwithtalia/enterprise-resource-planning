@@ -80,6 +80,10 @@ class Customer(db.Model):
     credit_limit = db.Column(db.Numeric(15, 2), default=50000)
     current_balance = db.Column(db.Numeric(15, 2), default=0)
     status = db.Column(db.String, default="active")
+    # Localisation: ISO 3166-1 alpha-2 country, BCP 47 locale, ISO 4217 currency.
+    country = db.Column(db.String, default="US")
+    locale = db.Column(db.String, default="en-US")
+    currency = db.Column(db.String, default="USD")
 
 
 class Invoice(db.Model):
@@ -93,6 +97,10 @@ class Invoice(db.Model):
     tax_amount = db.Column(db.Numeric(15, 2))
     total_amount = db.Column(db.Numeric(15, 2))
     status = db.Column(db.String, default="draft")
+    # Localisation: currency the invoice is denominated in, plus the locale
+    # used when the invoice is rendered/sent to the customer.
+    currency = db.Column(db.String, default="USD")
+    locale = db.Column(db.String, default="en-US")
 
 
 class Vendor(db.Model):

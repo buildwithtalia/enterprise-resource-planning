@@ -96,6 +96,17 @@ All modules are served from a single application on **http://localhost:3001**.
 |--------|------|-------------|
 | `GET` | `/health` | Health check |
 | `GET` | `/api` | API info and module listing |
+| `GET` | `/api/localization` | Resolve locale + currency for the caller's location; list supported currencies/locales |
+
+### Localisation
+
+Billing is location-aware. Customers and invoices carry a **country**, **locale**
+(BCP 47) and **currency** (ISO 4217). On customer creation the values are resolved
+from — in precedence order — an explicit `locale`/`currency`/`country` in the body,
+the request's `Accept-Language` header, and finally the defaults `en-US` / `USD`
+(configurable via `DEFAULT_LOCALE` / `DEFAULT_CURRENCY`). Invoices inherit the
+billed customer's currency/locale unless overridden. Money is returned both as
+raw numbers and as `*Formatted` strings rendered in the resolved currency.
 
 ### Human Resources (`/api/hr` · `/api/v2/hr`)
 | Method | Path | Description |

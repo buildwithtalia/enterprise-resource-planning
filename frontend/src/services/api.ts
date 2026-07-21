@@ -362,6 +362,10 @@ function normaliseCustomer(c: any) {
     currentBalance: Number(c.currentBalance ?? c.current_balance ?? 0),
     paymentTerms: c.paymentTerms ?? c.payment_terms ?? '',
     status: c.status ?? 'active',
+    // Localisation resolved from the customer's location.
+    country: c.country ?? '',
+    locale: c.locale ?? 'en-US',
+    currency: c.currency ?? 'USD',
   }
 }
 
@@ -383,6 +387,9 @@ function normaliseInvoice(i: any) {
     paidAmount,
     balanceDue: Number(i.balanceDue ?? i.balance_due ?? totalAmount - paidAmount),
     status: i.status ?? 'draft',
+    // Localisation: currency the invoice is denominated in.
+    currency: i.currency ?? 'USD',
+    locale: i.locale ?? 'en-US',
     items: Array.isArray(i.items) ? i.items : [],
   }
 }
