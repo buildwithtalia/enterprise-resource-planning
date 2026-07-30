@@ -1,0 +1,59 @@
+---
+title: Pagination
+subtitle: Page through large collections consistently across every module.
+---
+
+All list endpoints accept the same query parameters and return the same
+`pagination` metadata object.
+
+## Request parameters
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `page` | integer | `1` | Page number, 1-indexed (minimum `1`) |
+| `limit` | integer | `20` | Items per page (minimum `1`, maximum `100`) |
+
+## Response metadata
+
+```json
+{
+  "success": true,
+  "data": [ "..." ],
+  "pagination": {
+    "page": 1,
+    "limit": 20,
+    "totalPages": 5,
+    "totalItems": 95,
+    "hasNextPage": true,
+    "hasPreviousPage": false
+  },
+  "timestamp": "2024-01-15T10:30:00Z"
+}
+```
+
+## Iterating all pages
+
+<CodeBlocks>
+```typescript title="TypeScript"
+let page = 1;
+while (true) {
+  const res = await client.inventory.listItems({ page, limit: 100 });
+  for (const item of res.data) {
+    // process item
+  }
+  if (!res.pagination.hasNextPage) break;
+  page += 1;
+}
+```
+
+```python title="Python"
+page = 1
+while True:
+    res = client.inventory.list_items(page=page, limit=100)
+    for item in res.data:
+        ...  # process item
+    if not res.pagination.has_next_page:
+        break
+    page += 1
+```
+</CodeBlocks>

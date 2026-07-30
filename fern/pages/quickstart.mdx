@@ -1,0 +1,71 @@
+---
+title: Quickstart
+subtitle: Make your first authenticated request in a few minutes.
+---
+
+## 1. Install an SDK
+
+<CodeBlocks>
+```bash title="npm"
+npm install @buildwithtalia/erp
+```
+
+```bash title="pip"
+pip install buildwithtalia-erp
+```
+</CodeBlocks>
+
+## 2. Configure credentials
+
+Export your API token so it is available to the SDK:
+
+```bash
+export ERP_API_TOKEN="<your-token>"
+```
+
+## 3. Call the API
+
+The example below lists employees from the Human Resources module.
+
+<CodeBlocks>
+```typescript title="TypeScript"
+import { ErpClient } from "@buildwithtalia/erp";
+
+const client = new ErpClient({ token: process.env.ERP_API_TOKEN });
+
+const employees = await client.humanResources.listEmployees({
+  page: 1,
+  limit: 20,
+});
+
+console.log(employees.data);
+```
+
+```python title="Python"
+import os
+from erp import ErpClient
+
+client = ErpClient(token=os.environ["ERP_API_TOKEN"])
+
+employees = client.human_resources.list_employees(page=1, limit=20)
+print(employees.data)
+```
+</CodeBlocks>
+
+## 4. Verify connectivity
+
+Hit the public health endpoint to confirm the service is reachable:
+
+```bash
+curl https://api.yourcompany.com/health
+```
+
+```json
+{ "status": "healthy", "version": "2.0.0", "timestamp": "2024-01-15T10:30:00Z" }
+```
+
+<Tip>
+SDK method names are generated from the API definition. Browse the
+[API Reference](/api-reference) for the full list of operations, parameters,
+and response schemas.
+</Tip>

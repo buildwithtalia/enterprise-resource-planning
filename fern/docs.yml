@@ -1,0 +1,49 @@
+# yaml-language-server: $schema=https://schema.buildwithfern.dev/docs-yml.json
+#
+# Developer documentation site for the Enterprise Resource Planning API.
+# Build/preview locally with `fern docs dev`; publish with `fern generate --docs`.
+
+instances:
+  - url: buildwithtalia.docs.buildwithfern.com
+
+title: Enterprise Resource Planning API
+
+favicon: assets/favicon.png
+
+colors:
+  accent-primary:
+    light: "#1E3A8A"
+    dark: "#60A5FA"
+
+navbar-links:
+  - type: minimal
+    text: GitHub
+    href: https://github.com/buildwithtalia/enterprise-resource-planning
+  - type: filled
+    text: Support
+    href: mailto:api-support@yourcompany.com
+
+navigation:
+  - section: Getting Started
+    contents:
+      - page: Introduction
+        path: ./pages/introduction.mdx
+      - page: Authentication
+        path: ./pages/authentication.mdx
+      - page: Quickstart
+        path: ./pages/quickstart.mdx
+  - section: SDKs
+    contents:
+      - page: TypeScript
+        path: ./pages/sdk-typescript.mdx
+      - page: Python
+        path: ./pages/sdk-python.mdx
+  - section: Guides
+    contents:
+      - page: Pagination
+        path: ./pages/pagination.mdx
+      - page: Errors & Retries
+        path: ./pages/errors.mdx
+  - api: API Reference
+    api-name: api
+    paginated: true

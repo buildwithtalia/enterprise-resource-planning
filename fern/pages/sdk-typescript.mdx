@@ -1,0 +1,67 @@
+---
+title: TypeScript SDK
+subtitle: Type-safe access to the ERP API from Node.js and the browser.
+---
+
+The TypeScript SDK is generated from the OpenAPI definition and published as
+`@buildwithtalia/erp`.
+
+## Installation
+
+```bash
+npm install @buildwithtalia/erp
+```
+
+## Instantiation
+
+```typescript
+import { ErpClient } from "@buildwithtalia/erp";
+
+const client = new ErpClient({
+  token: process.env.ERP_API_TOKEN,
+  // Optional: override the base URL per environment.
+  environment: "https://api.yourcompany.com/api/v2",
+});
+```
+
+## Making requests
+
+Modules map to namespaces on the client, and each operation returns a fully
+typed response envelope.
+
+```typescript
+const invoice = await client.billing.createInvoice({
+  customerId: "cust_123",
+  items: [{ description: "Consulting", quantity: 10, unitPrice: 150 }],
+});
+
+if (invoice.success) {
+  console.log(invoice.data.id);
+}
+```
+
+## Error handling
+
+Non-2xx responses throw a typed error you can inspect:
+
+```typescript
+import { ErpError } from "@buildwithtalia/erp";
+
+try {
+  await client.humanResources.getEmployee("emp_does_not_exist");
+} catch (err) {
+  if (err instanceof ErpError) {
+    console.error(err.statusCode, err.body);
+  }
+}
+```
+
+See [Errors & Retries](./errors.mdx) for the full list of error codes.
+
+## Regenerating the SDK
+
+The SDK is produced by Fern from `fern/openapi/openapi.yml`:
+
+```bash
+fern generate --group ts
+```

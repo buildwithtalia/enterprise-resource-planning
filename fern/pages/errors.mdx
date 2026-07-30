@@ -1,0 +1,71 @@
+---
+title: Errors & Retries
+subtitle: Understand error responses and build resilient clients.
+---
+
+Errors use the standard envelope with a machine-readable `code`, a
+human-readable `message`, and optional `details`.
+
+```json
+{
+  "success": false,
+  "error": {
+    "code": "INVALID_REQUEST",
+    "message": "Invalid request parameters",
+    "details": "The 'email' field must be a valid email address"
+  },
+  "timestamp": "2024-01-15T10:30:00Z"
+}
+```
+
+## Status codes
+
+| Status | Meaning | When it happens |
+| --- | --- | --- |
+| `400` | Bad Request | Invalid request parameters or body |
+| `401` | Unauthorized | Missing, malformed, or expired token |
+| `404` | Not Found | The requested resource does not exist |
+| `409` | Conflict | Duplicate entry or conflicting state |
+| `429` | Too Many Requests | Rate limit exceeded |
+| `500` | Internal Server Error | Unexpected server-side failure |
+
+## Handling rate limits
+
+When you receive `429`, back off and retry. A robust strategy is exponential
+backoff with jitter:
+
+<CodeBlocks>
+```typescript title="TypeScript"
+async function withRetry<T>(fn: () => Promise<T>, max = 5): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await fn();
+    } catch (err: any) {
+      if (err?.statusCode !== 429 || attempt >= max) throw err;
+      const delay = Math.min(1000 * 2 ** attempt, 30000) + Math.random() * 250;
+      await new Promise((r) => setTimeout(r, delay));
+    }
+  }
+}
+```
+
+```python title="Python"
+import random, time
+from erp.core.api_error import ApiError
+
+def with_retry(fn, max_attempts=5):
+    for attempt in range(max_attempts):
+        try:
+            return fn()
+        except ApiError as err:
+            if err.status_code != 429 or attempt == max_attempts - 1:
+                raise
+            delay = min(1 * 2 ** attempt, 30) + random.random() * 0.25
+            time.sleep(delay)
+```
+</CodeBlocks>
+
+<Tip>
+`400`, `401`, `404`, and `409` are client errors and should not be retried
+without changing the request. Only `429` and `5xx` responses are safe to retry.
+</Tip>

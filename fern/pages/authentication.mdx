@@ -1,0 +1,47 @@
+---
+title: Authentication
+subtitle: Authenticate requests with a JWT bearer token.
+---
+
+The ERP API uses **bearer token authentication**. Provide a JWT in the
+`Authorization` header of every protected request:
+
+```
+Authorization: Bearer <your-token>
+```
+
+<Note>
+`GET /health` and `GET /api/v2` are the only unauthenticated endpoints.
+All other endpoints return `401 Unauthorized` when the token is missing,
+malformed, or expired.
+</Note>
+
+## Using a token with the SDKs
+
+<CodeBlocks>
+```typescript title="TypeScript"
+import { ErpClient } from "@buildwithtalia/erp";
+
+const client = new ErpClient({
+  token: process.env.ERP_API_TOKEN,
+  environment: "https://api.yourcompany.com/api/v2",
+});
+```
+
+```python title="Python"
+import os
+from erp import ErpClient
+
+client = ErpClient(
+    token=os.environ["ERP_API_TOKEN"],
+    base_url="https://api.yourcompany.com/api/v2",
+)
+```
+</CodeBlocks>
+
+## Security best practices
+
+- Store tokens in a secret manager or environment variable — never commit them
+  to source control.
+- Scope tokens to the least privilege required.
+- Rotate tokens regularly and revoke on compromise.

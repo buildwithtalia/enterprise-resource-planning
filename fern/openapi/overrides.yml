@@ -1,0 +1,11 @@
+# OpenAPI overrides merged on top of ./openapi.yml by Fern.
+# Use this file to tune SDK ergonomics without editing the source spec:
+#   - x-fern-sdk-group-name / x-fern-sdk-method-name to rename SDK methods
+#   - x-fern-availability to mark endpoints beta/deprecated
+# Keeping it empty-but-valid means the generated SDK tracks the spec exactly
+# until an intentional override is added here.
+openapi: 3.0.0
+info:
+  title: Enterprise Resource Planning API
+  version: 2.0.0
+paths: {}

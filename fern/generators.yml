@@ -1,0 +1,62 @@
+# yaml-language-server: $schema=https://schema.buildwithfern.dev/generators-yml.json
+#
+# Fern generator configuration for the Enterprise Resource Planning API.
+# The API definition is the OpenAPI 3.0 spec kept in ./openapi/openapi.yml.
+#
+# Run `fern generate --group ts` / `--group python` to produce the SDKs.
+# Run `fern generate --docs` to build the developer documentation site.
+
+api:
+  specs:
+    - openapi: openapi/openapi.yml
+      overrides: openapi/overrides.yml
+
+default-group: ts
+
+groups:
+  # -------------------------------------------------------------------------
+  # TypeScript / JavaScript SDK
+  # -------------------------------------------------------------------------
+  ts:
+    generators:
+      - name: fernapi/fern-typescript-sdk
+        version: 3.71.2
+        output:
+          location: local-file-system
+          path: ../sdks/typescript
+        config:
+          namespaceExport: Erp
+          clientClassName: ErpClient
+          packageJson:
+            name: "@buildwithtalia/erp"
+            version: 2.0.0
+            description: Official TypeScript SDK for the Enterprise Resource Planning API.
+            license: UNLICENSED
+            repository: https://github.com/buildwithtalia/enterprise-resource-planning
+          allowCustomFetcher: true
+          includeApiReference: true
+          noSerdeLayer: false
+          enableInlineTypes: true
+          inlineFileProperties: true
+
+  # -------------------------------------------------------------------------
+  # Python SDK
+  # -------------------------------------------------------------------------
+  python:
+    generators:
+      - name: fernapi/fern-python-sdk
+        version: 4.24.0
+        output:
+          location: local-file-system
+          path: ../sdks/python
+        config:
+          client_class_name: ErpClient
+          package_name: erp
+          pydantic_config:
+            use_str_enums: true
+            frozen: false
+          pyproject_toml:
+            name: buildwithtalia-erp
+            version: 2.0.0
+            description: Official Python SDK for the Enterprise Resource Planning API.
+            license: Proprietary
