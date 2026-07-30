@@ -1,0 +1,74 @@
+---
+title: Python SDK
+subtitle: Type-hinted access to the ERP API with sync and async clients.
+---
+
+The Python SDK is generated from the OpenAPI definition and published as
+`buildwithtalia-erp`.
+
+## Installation
+
+```bash
+pip install buildwithtalia-erp
+```
+
+## Instantiation
+
+```python
+import os
+from erp import ErpClient
+
+client = ErpClient(
+    token=os.environ["ERP_API_TOKEN"],
+    base_url="https://api.yourcompany.com/api/v2",
+)
+```
+
+## Making requests
+
+Modules map to attributes on the client, and responses are validated Pydantic
+models.
+
+```python
+invoice = client.billing.create_invoice(
+    customer_id="cust_123",
+    items=[{"description": "Consulting", "quantity": 10, "unit_price": 150}],
+)
+
+if invoice.success:
+    print(invoice.data.id)
+```
+
+## Async client
+
+```python
+import asyncio
+from erp import AsyncErpClient
+
+client = AsyncErpClient(token="...")
+
+async def main() -> None:
+    employees = await client.human_resources.list_employees(page=1, limit=20)
+    print(employees.data)
+
+asyncio.run(main())
+```
+
+## Error handling
+
+```python
+from erp.core.api_error import ApiError
+
+try:
+    client.human_resources.get_employee("emp_does_not_exist")
+except ApiError as err:
+    print(err.status_code, err.body)
+```
+
+See [Errors & Retries](./errors.mdx) for the full list of error codes.
+
+## Regenerating the SDK
+
+```bash
+fern generate --group python
+```

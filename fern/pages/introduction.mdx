@@ -1,0 +1,64 @@
+---
+title: Introduction
+subtitle: A unified REST API for core enterprise business processes.
+---
+
+The **Enterprise Resource Planning (ERP) API** is a comprehensive, monolithic
+service that integrates core business operations behind a single, consistent
+RESTful interface.
+
+## Modules
+
+| Module | Base path | Description |
+| --- | --- | --- |
+| Human Resources | `/hr` | Employee and department management |
+| Payroll | `/payroll` | Salary processing and tax calculations |
+| Accounting | `/accounting` | General ledger and financial transactions |
+| Finance | `/finance` | Budgeting and financial reporting |
+| Billing | `/billing` | Invoicing and customer billing |
+| Procurement | `/procurement` | Purchase orders and vendor management |
+| Supply Chain | `/supply-chain` | Shipments and logistics |
+| Inventory | `/inventory` | Stock tracking and management |
+
+## Conventions
+
+Every response is wrapped in a standard envelope so clients can handle results
+uniformly.
+
+**Success**
+
+```json
+{
+  "success": true,
+  "data": { "...": "..." },
+  "timestamp": "2024-01-15T10:30:00Z"
+}
+```
+
+**Error**
+
+```json
+{
+  "success": false,
+  "error": {
+    "code": "INVALID_REQUEST",
+    "message": "Invalid request parameters",
+    "details": "The 'email' field must be a valid email address"
+  },
+  "timestamp": "2024-01-15T10:30:00Z"
+}
+```
+
+List endpoints add a `pagination` object — see [Pagination](./pagination.mdx).
+
+## Base URL
+
+All endpoints are served under the versioned prefix:
+
+```
+https://<your-host>/api/v2
+```
+
+The `GET /health` and `GET /api/v2` endpoints are public; every other endpoint
+requires a bearer token. See [Authentication](./authentication.mdx) to get
+started.
