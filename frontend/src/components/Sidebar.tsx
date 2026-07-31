@@ -1,31 +1,33 @@
 import { Link, useLocation } from 'react-router-dom'
+import { useLocale } from '../context/LocaleContext'
 
 interface SidebarProps {
   isOpen: boolean
 }
 
 interface NavItem {
-  name: string
+  key: string
   path: string
   icon: string
   color: string
 }
 
 const navItems: NavItem[] = [
-  { name: 'Dashboard', path: '/', icon: '📊', color: 'text-blue-600' },
-  { name: 'Architecture', path: '/architecture', icon: '🏗️', color: 'text-purple-600' },
-  { name: 'Human Resources', path: '/hr', icon: '👥', color: 'text-green-600' },
-  { name: 'Payroll', path: '/payroll', icon: '💰', color: 'text-yellow-600' },
-  { name: 'Accounting', path: '/accounting', icon: '📚', color: 'text-indigo-600' },
-  { name: 'Finance', path: '/finance', icon: '📈', color: 'text-pink-600' },
-  { name: 'Billing', path: '/billing', icon: '🧾', color: 'text-orange-600' },
-  { name: 'Procurement', path: '/procurement', icon: '🛒', color: 'text-teal-600' },
-  { name: 'Supply Chain', path: '/supply-chain', icon: '🚚', color: 'text-cyan-600' },
-  { name: 'Inventory', path: '/inventory', icon: '📦', color: 'text-red-600' },
+  { key: 'dashboard', path: '/', icon: '📊', color: 'text-blue-600' },
+  { key: 'architecture', path: '/architecture', icon: '🏗️', color: 'text-purple-600' },
+  { key: 'humanResources', path: '/hr', icon: '👥', color: 'text-green-600' },
+  { key: 'payroll', path: '/payroll', icon: '💰', color: 'text-yellow-600' },
+  { key: 'accounting', path: '/accounting', icon: '📚', color: 'text-indigo-600' },
+  { key: 'finance', path: '/finance', icon: '📈', color: 'text-pink-600' },
+  { key: 'billing', path: '/billing', icon: '🧾', color: 'text-orange-600' },
+  { key: 'procurement', path: '/procurement', icon: '🛒', color: 'text-teal-600' },
+  { key: 'supplyChain', path: '/supply-chain', icon: '🚚', color: 'text-cyan-600' },
+  { key: 'inventory', path: '/inventory', icon: '📦', color: 'text-red-600' },
 ]
 
 export default function Sidebar({ isOpen }: SidebarProps) {
   const location = useLocation()
+  const { t } = useLocale()
 
   if (!isOpen) return null
 
@@ -54,7 +56,7 @@ export default function Sidebar({ isOpen }: SidebarProps) {
               `}
             >
               <span className="text-2xl">{item.icon}</span>
-              <span>{item.name}</span>
+              <span>{t(item.key)}</span>
             </Link>
           )
         })}

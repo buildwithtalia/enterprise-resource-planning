@@ -45,9 +45,9 @@ def seed() -> None:
             db.session.query(model).delete()
 
         # Departments
-        eng = Department(id="dept-001", name="Engineering", description="Product engineering", budget=2_000_000, location="Remote")
-        sales = Department(id="dept-002", name="Sales", description="Revenue", budget=1_200_000, location="NYC")
-        ops = Department(id="dept-003", name="Operations", description="Logistics", budget=800_000, location="Chicago")
+        eng = Department(id="dept-001", name="Engineering", description="Product engineering", budget=2_000_000, location="Remote", country="US")
+        sales = Department(id="dept-002", name="Sales", description="Revenue", budget=1_200_000, location="NYC", country="US")
+        ops = Department(id="dept-003", name="Operations", description="Logistics", budget=800_000, location="Chicago", country="US")
         db.session.add_all([eng, sales, ops])
         db.session.flush()
 
@@ -106,11 +106,11 @@ def seed() -> None:
         # Customers
         db.session.add_all([
             Customer(id="cust-001", name="Globex Corp", email="ap@globex.com", phone="+1-555-0100",
-                     address="123 Globex Way", credit_limit=100_000, current_balance=24_000, status="active"),
+                     address="123 Globex Way", credit_limit=100_000, current_balance=24_000, status="active", country="US"),
             Customer(id="cust-002", name="Initech", email="ap@initech.com", phone="+1-555-0101",
-                     address="456 Initech Plaza", credit_limit=75_000, current_balance=12_500, status="active"),
+                     address="456 Initech Plaza", credit_limit=75_000, current_balance=12_500, status="active", country="US"),
             Customer(id="cust-003", name="Hooli", email="finance@hooli.com", phone="+1-555-0102",
-                     address="1 Hooli Campus", credit_limit=250_000, current_balance=58_000, status="active"),
+                     address="1 Hooli Campus", credit_limit=250_000, current_balance=58_000, status="active", country="US"),
         ])
         db.session.flush()
 
@@ -130,9 +130,9 @@ def seed() -> None:
         # Vendors
         db.session.add_all([
             Vendor(id="vend-001", name="Acme Supplies", email="sales@acme.example", phone="+1-555-0200",
-                   address="789 Acme Rd", payment_terms="Net 30", status="active"),
+                   address="789 Acme Rd", payment_terms="Net 30", status="active", country="US"),
             Vendor(id="vend-002", name="Stark Industries", email="orders@stark.example", phone="+1-555-0201",
-                   address="200 Park Ave", payment_terms="Net 45", status="active"),
+                   address="200 Park Ave", payment_terms="Net 45", status="active", country="US"),
         ])
         db.session.flush()
 
