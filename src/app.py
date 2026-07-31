@@ -29,6 +29,12 @@ sentry_sdk.init(
 )
 
 from db import db, init_db
+from localization import (
+    apply_locale_middleware,
+    current_locale,
+    forward_locale_headers,
+    make_localization_blueprint,
+)
 import models  # noqa: F401  Register SQLAlchemy models with `db`
 from models import (
     Budget,
@@ -63,6 +69,7 @@ def serialize_department(d):
         "managerId": d.manager_id,
         "budget": _f(d.budget),
         "budgetAllocated": _f(d.budget),
+        "currency": current_locale()["currency"],
         "location": d.location,
         "createdAt": d.created_at.isoformat() + "Z" if d.created_at else None,
         "updatedAt": d.updated_at.isoformat() + "Z" if d.updated_at else None,
@@ -82,6 +89,7 @@ def serialize_employee(e):
         "position": e.position,
         "jobTitle": e.position,
         "salary": _f(e.salary),
+        "currency": current_locale()["currency"],
         "hireDate": _date(e.hire_date),
         "status": e.status,
         "department": {"id": dept.id, "name": dept.name} if dept else None,
@@ -98,6 +106,7 @@ def serialize_payroll(p):
         "deductions": _f(p.deductions),
         "taxWithheld": _f(p.tax_withheld),
         "netPay": _f(p.net_pay),
+        "currency": current_locale()["currency"],
         "status": p.status,
     }
 
@@ -108,6 +117,7 @@ def serialize_transaction(t):
         "date": _date(t.date),
         "description": t.description,
         "amount": _f(t.amount),
+        "currency": current_locale()["currency"],
         "type": t.type,
     }
 
@@ -121,6 +131,7 @@ def serialize_budget(b):
         "allocatedAmount": _f(b.allocated_amount),
         "spentAmount": _f(b.spent_amount),
         "remainingAmount": _f(b.allocated_amount) - _f(b.spent_amount),
+        "currency": current_locale()["currency"],
         "status": b.status,
     }
 
@@ -134,6 +145,7 @@ def serialize_customer(c):
         "address": c.address,
         "creditLimit": _f(c.credit_limit),
         "currentBalance": _f(c.current_balance),
+        "currency": current_locale()["currency"],
         "status": c.status,
     }
 
@@ -148,6 +160,7 @@ def serialize_invoice(i):
         "subtotal": _f(i.subtotal),
         "taxAmount": _f(i.tax_amount),
         "totalAmount": _f(i.total_amount),
+        "currency": current_locale()["currency"],
         "status": i.status,
     }
 
@@ -173,6 +186,7 @@ def serialize_purchase_order(p):
         "orderDate": _date(p.order_date),
         "expectedDeliveryDate": _date(p.expected_delivery_date),
         "totalAmount": _f(p.total_amount),
+        "currency": current_locale()["currency"],
         "status": p.status,
     }
 
@@ -186,6 +200,7 @@ def serialize_inventory_item(i):
         "description": i.description,
         "category": i.category,
         "unitPrice": _f(i.unit_price),
+        "currency": current_locale()["currency"],
         # Contract uses `quantity`; also expose `quantityOnHand` for legacy callers.
         "quantity": qty,
         "quantityOnHand": qty,
@@ -287,6 +302,8 @@ def create_app() -> Flask:
     """
     app = Flask(__name__)
     init_db(app)
+    apply_locale_middleware(app)
+    app.register_blueprint(make_localization_blueprint())
 
     # Global middleware (shared across all modules)
     @app.before_request
@@ -381,6 +398,13 @@ def create_app() -> Flask:
                     'description': 'Stock management and automatic reordering',
                     'calls': ['Procurement'],
                     'calledBy': []
+                },
+                {
+                    'name': 'Localization',
+                    'path': '/api/localization',
+                    'description': 'Currency and language resolution based on caller location',
+                    'calls': [],
+                    'calledBy': ['HR', 'Payroll', 'Accounting', 'Finance', 'Billing', 'Procurement', 'Inventory']
                 }
             ],
             'characteristics': {
@@ -673,6 +697,7 @@ def create_app() -> Flask:
             'activeEmployees': active,
             'totalDepartments': Department.query.count(),
             'averageSalary': round(_f(avg_salary), 2),
+            'currency': current_locale()['currency'],
             'newHiresThisMonth': 0,
         })
     
@@ -816,6 +841,7 @@ def create_app() -> Flask:
             'entries': data.get('entries', []),
             'totalDebit': data.get('totalDebit', 0),
             'totalCredit': data.get('totalCredit', 0),
+            'currency': current_locale()['currency'],
             'status': 'posted'
         }), 201
     
@@ -838,7 +864,8 @@ def create_app() -> Flask:
             'accounts': [
                 {'code': '1000', 'name': 'Cash', 'balance': 50000},
                 {'code': '2000', 'name': 'Accounts Payable', 'balance': 25000}
-            ]
+            ],
+            'currency': current_locale()['currency'],
         })
     
     @app.route('/api/accounting/trial-balance', methods=['GET'])
@@ -848,6 +875,7 @@ def create_app() -> Flask:
             'date': datetime.utcnow().isoformat() + 'Z',
             'totalDebits': 100000,
             'totalCredits': 100000,
+            'currency': current_locale()['currency'],
             'balanced': True
         })
     
@@ -868,6 +896,7 @@ def create_app() -> Flask:
             'allocatedAmount': data.get('allocatedAmount'),
             'spentAmount': 0,
             'remainingAmount': data.get('allocatedAmount'),
+            'currency': current_locale()['currency'],
             'status': 'active'
         }), 201
     
@@ -883,7 +912,8 @@ def create_app() -> Flask:
             'departmentId': 'dept-001',
             'allocatedAmount': 100000,
             'spentAmount': 50000,
-            'remainingAmount': 50000
+            'remainingAmount': 50000,
+            'currency': current_locale()['currency'],
         })
     
     @app.route('/api/finance/budgets/<budget_id>/close', methods=['POST'])
@@ -904,7 +934,8 @@ def create_app() -> Flask:
             'utilizationPercentage': 75,
             'allocatedAmount': 100000,
             'spentAmount': 75000,
-            'remainingAmount': 25000
+            'remainingAmount': 25000,
+            'currency': current_locale()['currency'],
         })
     
     @app.route('/api/finance/departments/<department_id>/budget-summary', methods=['GET'])
@@ -915,7 +946,8 @@ def create_app() -> Flask:
             'totalAllocated': 500000,
             'totalSpent': 350000,
             'totalRemaining': 150000,
-            'utilizationPercentage': 70
+            'utilizationPercentage': 70,
+            'currency': current_locale()['currency'],
         })
     
     @app.route('/api/finance/reports', methods=['GET'])
@@ -925,6 +957,7 @@ def create_app() -> Flask:
         return jsonify({
             'reportType': report_type,
             'generatedAt': datetime.utcnow().isoformat() + 'Z',
+            'currency': current_locale()['currency'],
             'data': {
                 'revenue': 1000000,
                 'expenses': 750000,
@@ -986,6 +1019,7 @@ def create_app() -> Flask:
             'currentBalance': current,
             'creditLimit': limit,
             'availableCredit': round(limit - current, 2),
+            'currency': current_locale()['currency'],
         })
     
     # Invoice Management
@@ -1080,6 +1114,7 @@ def create_app() -> Flask:
         return jsonify({
             'overdueCount': 5,
             'totalOverdueAmount': 25000,
+            'currency': current_locale()['currency'],
             'invoices': []
         })
     
@@ -1126,7 +1161,8 @@ def create_app() -> Flask:
             'onTimeDeliveryRate': 95,
             'qualityScore': 4.5,
             'totalOrders': 50,
-            'totalSpent': 250000
+            'totalSpent': 250000,
+            'currency': current_locale()['currency'],
         })
     
     # Purchase Order Management
@@ -1535,6 +1571,7 @@ def create_app() -> Flask:
             resp = http.post(
                 f'{procurement_url}/api/procurement/purchase-orders/{po_id}/receive',
                 json={'items': []},
+                headers=forward_locale_headers(),
                 timeout=5,
             )
         except Exception as e:
@@ -1607,6 +1644,7 @@ def create_app() -> Flask:
             'totalValue': total_value,
             'totalItems': total_items,
             'averageValue': avg_value,
+            'currency': current_locale()['currency'],
             'valuationDate': datetime.utcnow().isoformat() + 'Z',
         })
     
