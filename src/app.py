@@ -69,6 +69,7 @@ def serialize_department(d):
         "managerId": d.manager_id,
         "budget": _f(d.budget),
         "budgetAllocated": _f(d.budget),
+        "currency": current_locale()["currency"],
         "location": d.location,
         "createdAt": d.created_at.isoformat() + "Z" if d.created_at else None,
         "updatedAt": d.updated_at.isoformat() + "Z" if d.updated_at else None,
@@ -88,6 +89,7 @@ def serialize_employee(e):
         "position": e.position,
         "jobTitle": e.position,
         "salary": _f(e.salary),
+        "currency": current_locale()["currency"],
         "hireDate": _date(e.hire_date),
         "status": e.status,
         "department": {"id": dept.id, "name": dept.name} if dept else None,
@@ -695,6 +697,7 @@ def create_app() -> Flask:
             'activeEmployees': active,
             'totalDepartments': Department.query.count(),
             'averageSalary': round(_f(avg_salary), 2),
+            'currency': current_locale()['currency'],
             'newHiresThisMonth': 0,
         })
     
