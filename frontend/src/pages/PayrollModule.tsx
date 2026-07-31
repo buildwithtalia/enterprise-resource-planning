@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import ModulePage from '../components/ModulePage'
+import { formatRecordCurrency } from '../lib/locale'
 import {
   getPayrollRecords,
   getPayrollRecord,
@@ -21,6 +22,8 @@ interface PayrollRecord {
   overtime: number
   status: string
   processedAt?: string
+  currency?: string
+  locale?: string
 }
 
 interface Employee {
@@ -179,11 +182,11 @@ export default function PayrollModule() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
         <div className="card">
           <p className="text-sm font-medium text-gray-600">Total Gross Pay</p>
-          <p className="text-2xl font-bold text-gray-900 mt-1">${totalGross.toLocaleString()}</p>
+          <p className="text-2xl font-bold text-gray-900 mt-1">{formatRecordCurrency(totalGross)}</p>
         </div>
         <div className="card">
           <p className="text-sm font-medium text-gray-600">Total Net Pay</p>
-          <p className="text-2xl font-bold text-gray-900 mt-1">${totalNet.toLocaleString()}</p>
+          <p className="text-2xl font-bold text-gray-900 mt-1">{formatRecordCurrency(totalNet)}</p>
         </div>
       </div>
 
@@ -311,10 +314,10 @@ export default function PayrollModule() {
                   <tr key={r.id} className="hover:bg-gray-50">
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{employeeName(r.employeeId)}</td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">{r.payPeriodStart} → {r.payPeriodEnd}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-900">${r.grossPay.toLocaleString()}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-900">${r.deductions.toLocaleString()}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-900">${r.taxWithheld.toLocaleString()}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-right font-semibold text-gray-900">${r.netPay.toLocaleString()}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-900">{formatRecordCurrency(r.grossPay, r)}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-900">{formatRecordCurrency(r.deductions, r)}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-900">{formatRecordCurrency(r.taxWithheld, r)}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-right font-semibold text-gray-900">{formatRecordCurrency(r.netPay, r)}</td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${statusBadge(r.status)}`}>{r.status}</span>
                     </td>
@@ -347,13 +350,13 @@ export default function PayrollModule() {
                   <div><label className="text-sm font-medium text-gray-500">Period End</label><p className="text-base text-gray-900">{selected.payPeriodEnd}</p></div>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
-                  <div><label className="text-sm font-medium text-gray-500">Gross Pay</label><p className="text-base text-gray-900">${selected.grossPay.toLocaleString()}</p></div>
-                  <div><label className="text-sm font-medium text-gray-500">Net Pay</label><p className="text-base font-semibold text-gray-900">${selected.netPay.toLocaleString()}</p></div>
+                  <div><label className="text-sm font-medium text-gray-500">Gross Pay</label><p className="text-base text-gray-900">{formatRecordCurrency(selected.grossPay, selected)}</p></div>
+                  <div><label className="text-sm font-medium text-gray-500">Net Pay</label><p className="text-base font-semibold text-gray-900">{formatRecordCurrency(selected.netPay, selected)}</p></div>
                 </div>
                 <div className="grid grid-cols-3 gap-4">
-                  <div><label className="text-sm font-medium text-gray-500">Deductions</label><p className="text-base text-gray-900">${selected.deductions.toLocaleString()}</p></div>
-                  <div><label className="text-sm font-medium text-gray-500">Tax</label><p className="text-base text-gray-900">${selected.taxWithheld.toLocaleString()}</p></div>
-                  <div><label className="text-sm font-medium text-gray-500">Bonus</label><p className="text-base text-gray-900">${selected.bonus.toLocaleString()}</p></div>
+                  <div><label className="text-sm font-medium text-gray-500">Deductions</label><p className="text-base text-gray-900">{formatRecordCurrency(selected.deductions, selected)}</p></div>
+                  <div><label className="text-sm font-medium text-gray-500">Tax</label><p className="text-base text-gray-900">{formatRecordCurrency(selected.taxWithheld, selected)}</p></div>
+                  <div><label className="text-sm font-medium text-gray-500">Bonus</label><p className="text-base text-gray-900">{formatRecordCurrency(selected.bonus, selected)}</p></div>
                 </div>
                 <div>
                   <label className="text-sm font-medium text-gray-500">Status</label>

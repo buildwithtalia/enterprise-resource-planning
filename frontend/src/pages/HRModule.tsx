@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import ModulePage from '../components/ModulePage'
+import { formatRecordCurrency } from '../lib/locale'
 import {
   getMockStats,
   getEmployees,
@@ -27,6 +28,8 @@ interface Employee {
     id: string
     name: string
   }
+  currency?: string
+  locale?: string
 }
 
 interface Department {
@@ -34,6 +37,8 @@ interface Department {
   name: string
   description: string
   budgetAllocated?: number
+  currency?: string
+  locale?: string
 }
 
 export default function HRModule() {
@@ -223,7 +228,7 @@ export default function HRModule() {
       })
       const newPosition = result.newPosition || promoteForm.title
       const newSalary = selectedEmployee.salary + parseFloat(promoteForm.salaryIncrease || '0')
-      setSuccess(`Employee promoted successfully! New title: ${newPosition}, New salary: $${newSalary.toLocaleString()}`)
+      setSuccess(`Employee promoted successfully! New title: ${newPosition}, New salary: ${formatRecordCurrency(newSalary, selectedEmployee)}`)
       setShowPromoteEmployee(false)
       setSelectedEmployee(null)
       setPromoteForm({
@@ -683,7 +688,7 @@ export default function HRModule() {
                       <strong>Current Title:</strong> {selectedEmployee.position}
                     </p>
                     <p className="text-sm text-blue-800">
-                      <strong>Current Salary:</strong> ${selectedEmployee.salary.toLocaleString()}
+                      <strong>Current Salary:</strong> {formatRecordCurrency(selectedEmployee.salary, selectedEmployee)}
                     </p>
                   </div>
 
@@ -722,7 +727,7 @@ export default function HRModule() {
                       />
                       {promoteForm.salaryIncrease && (
                         <p className="mt-2 text-sm text-gray-600">
-                          New salary will be: ${(selectedEmployee.salary + parseFloat(promoteForm.salaryIncrease || '0')).toLocaleString()}
+                          New salary will be: {formatRecordCurrency(selectedEmployee.salary + parseFloat(promoteForm.salaryIncrease || '0'), selectedEmployee)}
                         </p>
                       )}
                     </div>
@@ -906,7 +911,7 @@ export default function HRModule() {
                       <div>
                         <label className="text-sm font-medium text-gray-500">Salary</label>
                         <p className="text-base text-gray-900">
-                          ${selectedEmployee.salary.toLocaleString()}
+                          {formatRecordCurrency(selectedEmployee.salary, selectedEmployee)}
                         </p>
                       </div>
                       <div>
@@ -1091,8 +1096,8 @@ export default function HRModule() {
                     <p className="text-sm text-gray-600 mb-3">{dept.description}</p>
                     {dept.budgetAllocated && (
                       <p className="text-sm text-gray-700">
-                        <span className="font-medium">Budget:</span> $
-                        {parseFloat(dept.budgetAllocated.toString()).toLocaleString()}
+                        <span className="font-medium">Budget:</span>{' '}
+                        {formatRecordCurrency(parseFloat(dept.budgetAllocated.toString()), dept)}
                       </p>
                     )}
                     <p className="text-xs text-gray-500 mt-2">

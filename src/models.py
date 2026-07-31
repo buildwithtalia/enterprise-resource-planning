@@ -20,6 +20,8 @@ class Department(db.Model):
     manager_id = db.Column(db.String)
     budget = db.Column(db.Numeric(15, 2))
     location = db.Column(db.String)
+    # ISO 3166-1 alpha-2 country code driving currency/language (see locale_utils.py)
+    country = db.Column(db.String, default="US")
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
@@ -80,6 +82,8 @@ class Customer(db.Model):
     credit_limit = db.Column(db.Numeric(15, 2), default=50000)
     current_balance = db.Column(db.Numeric(15, 2), default=0)
     status = db.Column(db.String, default="active")
+    # ISO 3166-1 alpha-2 country code driving currency/language (see locale_utils.py)
+    country = db.Column(db.String, default="US")
 
 
 class Invoice(db.Model):
@@ -106,6 +110,8 @@ class Vendor(db.Model):
     # category is required by the API contract
     category = db.Column(db.String)
     status = db.Column(db.String, default="active")
+    # ISO 3166-1 alpha-2 country code driving currency/language (see locale_utils.py)
+    country = db.Column(db.String, default="US")
 
 
 class PurchaseOrder(db.Model):

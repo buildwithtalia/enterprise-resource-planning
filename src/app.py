@@ -29,6 +29,7 @@ sentry_sdk.init(
 )
 
 from db import db, init_db
+from locale_utils import resolve_locale
 import models  # noqa: F401  Register SQLAlchemy models with `db`
 from models import (
     Budget,
@@ -66,6 +67,7 @@ def serialize_department(d):
         "location": d.location,
         "createdAt": d.created_at.isoformat() + "Z" if d.created_at else None,
         "updatedAt": d.updated_at.isoformat() + "Z" if d.updated_at else None,
+        **resolve_locale(d.country),
     }
 
 
@@ -85,10 +87,14 @@ def serialize_employee(e):
         "hireDate": _date(e.hire_date),
         "status": e.status,
         "department": {"id": dept.id, "name": dept.name} if dept else None,
+        # Locale (currency/language) follows the employee's department location.
+        **resolve_locale(dept.country if dept else None),
     }
 
 
 def serialize_payroll(p):
+    emp = db.session.get(Employee, p.employee_id) if p.employee_id else None
+    dept = db.session.get(Department, emp.department_id) if emp and emp.department_id else None
     return {
         "id": p.id,
         "employeeId": p.employee_id,
@@ -99,6 +105,8 @@ def serialize_payroll(p):
         "taxWithheld": _f(p.tax_withheld),
         "netPay": _f(p.net_pay),
         "status": p.status,
+        # Locale follows the paid employee's department location.
+        **resolve_locale(dept.country if dept else None),
     }
 
 
@@ -113,6 +121,7 @@ def serialize_transaction(t):
 
 
 def serialize_budget(b):
+    dept = db.session.get(Department, b.department_id) if b.department_id else None
     return {
         "id": b.id,
         "departmentId": b.department_id,
@@ -122,6 +131,8 @@ def serialize_budget(b):
         "spentAmount": _f(b.spent_amount),
         "remainingAmount": _f(b.allocated_amount) - _f(b.spent_amount),
         "status": b.status,
+        # Locale follows the owning department's location.
+        **resolve_locale(dept.country if dept else None),
     }
 
 
@@ -135,10 +146,12 @@ def serialize_customer(c):
         "creditLimit": _f(c.credit_limit),
         "currentBalance": _f(c.current_balance),
         "status": c.status,
+        **resolve_locale(c.country),
     }
 
 
 def serialize_invoice(i):
+    customer = db.session.get(Customer, i.customer_id) if i.customer_id else None
     return {
         "id": i.id,
         "invoiceNumber": i.invoice_number,
@@ -149,6 +162,8 @@ def serialize_invoice(i):
         "taxAmount": _f(i.tax_amount),
         "totalAmount": _f(i.total_amount),
         "status": i.status,
+        # Locale follows the billed customer's location.
+        **resolve_locale(customer.country if customer else None),
     }
 
 
@@ -162,10 +177,12 @@ def serialize_vendor(v):
         "paymentTerms": v.payment_terms,
         "category": v.category,
         "status": v.status,
+        **resolve_locale(v.country),
     }
 
 
 def serialize_purchase_order(p):
+    vendor = db.session.get(Vendor, p.vendor_id) if p.vendor_id else None
     return {
         "id": p.id,
         "poNumber": p.po_number,
@@ -174,6 +191,8 @@ def serialize_purchase_order(p):
         "expectedDeliveryDate": _date(p.expected_delivery_date),
         "totalAmount": _f(p.total_amount),
         "status": p.status,
+        # Locale follows the vendor's location.
+        **resolve_locale(vendor.country if vendor else None),
     }
 
 
@@ -645,6 +664,7 @@ def create_app() -> Flask:
             manager_id=data.get('managerId'),
             budget=data.get('budget'),
             location=data.get('location'),
+            country=data.get('country', 'US'),
         )
         db.session.add(dept)
         db.session.commit()
@@ -950,6 +970,7 @@ def create_app() -> Flask:
             credit_limit=data.get('creditLimit', 50000),
             current_balance=0,
             status='active',
+            country=data.get('country', 'US'),
         )
         db.session.add(cust)
         db.session.commit()
@@ -1101,6 +1122,7 @@ def create_app() -> Flask:
             payment_terms=data.get('paymentTerms', 'Net 30'),
             category=data.get('category'),
             status='active',
+            country=data.get('country', 'US'),
         )
         db.session.add(vendor)
         db.session.commit()
