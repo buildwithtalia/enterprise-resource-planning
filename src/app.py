@@ -43,6 +43,7 @@ from models import (
     Transaction,
     Vendor,
 )
+from localization import resolve_locale, DEFAULT_CURRENCY
 
 
 def _f(value):
@@ -64,6 +65,7 @@ def serialize_department(d):
         "budget": _f(d.budget),
         "budgetAllocated": _f(d.budget),
         "location": d.location,
+        "locale": resolve_locale(d.location, d.country_code),
         "createdAt": d.created_at.isoformat() + "Z" if d.created_at else None,
         "updatedAt": d.updated_at.isoformat() + "Z" if d.updated_at else None,
     }
@@ -85,10 +87,14 @@ def serialize_employee(e):
         "hireDate": _date(e.hire_date),
         "status": e.status,
         "department": {"id": dept.id, "name": dept.name} if dept else None,
+        "locale": resolve_locale(dept.location, dept.country_code) if dept else resolve_locale(),
     }
 
 
 def serialize_payroll(p):
+    employee = db.session.get(Employee, p.employee_id) if p.employee_id else None
+    dept = db.session.get(Department, employee.department_id) if employee and employee.department_id else None
+    locale = resolve_locale(dept.location, dept.country_code) if dept else resolve_locale()
     return {
         "id": p.id,
         "employeeId": p.employee_id,
@@ -99,6 +105,8 @@ def serialize_payroll(p):
         "taxWithheld": _f(p.tax_withheld),
         "netPay": _f(p.net_pay),
         "status": p.status,
+        "currency": locale["currency"],
+        "locale": locale,
     }
 
 
@@ -109,10 +117,13 @@ def serialize_transaction(t):
         "description": t.description,
         "amount": _f(t.amount),
         "type": t.type,
+        "currency": DEFAULT_CURRENCY,
     }
 
 
 def serialize_budget(b):
+    dept = db.session.get(Department, b.department_id) if b.department_id else None
+    locale = resolve_locale(dept.location, dept.country_code) if dept else resolve_locale()
     return {
         "id": b.id,
         "departmentId": b.department_id,
@@ -122,10 +133,13 @@ def serialize_budget(b):
         "spentAmount": _f(b.spent_amount),
         "remainingAmount": _f(b.allocated_amount) - _f(b.spent_amount),
         "status": b.status,
+        "currency": locale["currency"],
+        "locale": locale,
     }
 
 
 def serialize_customer(c):
+    locale = resolve_locale(c.address, c.country_code)
     return {
         "id": c.id,
         "name": c.name,
@@ -135,10 +149,13 @@ def serialize_customer(c):
         "creditLimit": _f(c.credit_limit),
         "currentBalance": _f(c.current_balance),
         "status": c.status,
+        "locale": locale,
     }
 
 
 def serialize_invoice(i):
+    customer = db.session.get(Customer, i.customer_id) if i.customer_id else None
+    locale = resolve_locale(customer.address, customer.country_code) if customer else resolve_locale()
     return {
         "id": i.id,
         "invoiceNumber": i.invoice_number,
@@ -149,10 +166,13 @@ def serialize_invoice(i):
         "taxAmount": _f(i.tax_amount),
         "totalAmount": _f(i.total_amount),
         "status": i.status,
+        "currency": locale["currency"],
+        "locale": locale,
     }
 
 
 def serialize_vendor(v):
+    locale = resolve_locale(v.address, v.country_code)
     return {
         "id": v.id,
         "name": v.name,
@@ -162,10 +182,13 @@ def serialize_vendor(v):
         "paymentTerms": v.payment_terms,
         "category": v.category,
         "status": v.status,
+        "locale": locale,
     }
 
 
 def serialize_purchase_order(p):
+    vendor = db.session.get(Vendor, p.vendor_id) if p.vendor_id else None
+    locale = resolve_locale(vendor.address, vendor.country_code) if vendor else resolve_locale()
     return {
         "id": p.id,
         "poNumber": p.po_number,
@@ -174,6 +197,8 @@ def serialize_purchase_order(p):
         "expectedDeliveryDate": _date(p.expected_delivery_date),
         "totalAmount": _f(p.total_amount),
         "status": p.status,
+        "currency": locale["currency"],
+        "locale": locale,
     }
 
 
@@ -193,6 +218,7 @@ def serialize_inventory_item(i):
         "availableQuantity": qty,
         "reorderPoint": i.reorder_point or 0,
         "reorderQuantity": i.reorder_quantity or 0,
+        "currency": DEFAULT_CURRENCY,
     }
 
 
@@ -211,6 +237,8 @@ def serialize_shipment(s):
         "estimatedDeliveryDate": _date(s.estimated_delivery),
         "estimatedDelivery": _date(s.estimated_delivery),
         "status": s.status,
+        "originLocale": resolve_locale(s.origin),
+        "destinationLocale": resolve_locale(s.destination),
     }
 
 # Import mock data service
@@ -645,6 +673,7 @@ def create_app() -> Flask:
             manager_id=data.get('managerId'),
             budget=data.get('budget'),
             location=data.get('location'),
+            country_code=data.get('countryCode'),
         )
         db.session.add(dept)
         db.session.commit()
@@ -947,6 +976,7 @@ def create_app() -> Flask:
             email=data.get('email'),
             phone=data.get('phone'),
             address=data.get('address'),
+            country_code=data.get('countryCode'),
             credit_limit=data.get('creditLimit', 50000),
             current_balance=0,
             status='active',
@@ -1098,6 +1128,7 @@ def create_app() -> Flask:
             email=data.get('email'),
             phone=data.get('phone'),
             address=data.get('address'),
+            country_code=data.get('countryCode'),
             payment_terms=data.get('paymentTerms', 'Net 30'),
             category=data.get('category'),
             status='active',

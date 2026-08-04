@@ -48,7 +48,9 @@ def seed() -> None:
         eng = Department(id="dept-001", name="Engineering", description="Product engineering", budget=2_000_000, location="Remote")
         sales = Department(id="dept-002", name="Sales", description="Revenue", budget=1_200_000, location="NYC")
         ops = Department(id="dept-003", name="Operations", description="Logistics", budget=800_000, location="Chicago")
-        db.session.add_all([eng, sales, ops])
+        emea = Department(id="dept-004", name="EMEA Sales", description="European revenue", budget=600_000,
+                           location="London, UK", country_code="GB")
+        db.session.add_all([eng, sales, ops, emea])
         db.session.flush()
 
         # Employees
@@ -68,6 +70,9 @@ def seed() -> None:
             Employee(id="emp-005", first_name="Katherine", last_name="Johnson", email="katherine@example.com",
                      department_id="dept-003", position="Logistics Lead", salary=110_000,
                      hire_date=date(2018, 4, 20), status="active"),
+            Employee(id="emp-006", first_name="Ada", last_name="Wright", email="ada.wright@example.com",
+                     department_id="dept-004", position="Regional Sales Manager", salary=95_000,
+                     hire_date=date(2023, 2, 1), status="active"),
         ]
         db.session.add_all(employees)
         db.session.flush()
@@ -83,6 +88,9 @@ def seed() -> None:
             PayrollRecord(id="pay-003", employee_id="emp-003",
                           pay_period_start=date(2026, 5, 1), pay_period_end=date(2026, 5, 31),
                           gross_pay=13_333, deductions=1_100, tax_withheld=2_666, net_pay=9_567, status="pending"),
+            PayrollRecord(id="pay-004", employee_id="emp-006",
+                          pay_period_start=date(2026, 5, 1), pay_period_end=date(2026, 5, 31),
+                          gross_pay=7_917, deductions=650, tax_withheld=1_583, net_pay=5_684, status="paid"),
         ])
 
         # Accounting transactions
@@ -101,6 +109,8 @@ def seed() -> None:
                    allocated_amount=300_000, spent_amount=145_000, status="active"),
             Budget(id="bud-003", department_id="dept-003", fiscal_year=2026, quarter=2,
                    allocated_amount=200_000, spent_amount=80_000, status="active"),
+            Budget(id="bud-004", department_id="dept-004", fiscal_year=2026, quarter=2,
+                   allocated_amount=150_000, spent_amount=62_000, status="active"),
         ])
 
         # Customers
@@ -111,6 +121,9 @@ def seed() -> None:
                      address="456 Initech Plaza", credit_limit=75_000, current_balance=12_500, status="active"),
             Customer(id="cust-003", name="Hooli", email="finance@hooli.com", phone="+1-555-0102",
                      address="1 Hooli Campus", credit_limit=250_000, current_balance=58_000, status="active"),
+            Customer(id="cust-004", name="Bristol Robotics Ltd", email="ap@bristolrobotics.co.uk", phone="+44-117-555-0199",
+                     address="12 Deansgate, Manchester, UK", country_code="GB",
+                     credit_limit=90_000, current_balance=16_500, status="active"),
         ])
         db.session.flush()
 
@@ -133,6 +146,9 @@ def seed() -> None:
                    address="789 Acme Rd", payment_terms="Net 30", status="active"),
             Vendor(id="vend-002", name="Stark Industries", email="orders@stark.example", phone="+1-555-0201",
                    address="200 Park Ave", payment_terms="Net 45", status="active"),
+            Vendor(id="vend-003", name="Rheinmetall Parts GmbH", email="orders@rheinmetall-parts.example",
+                   phone="+49-30-555-0177", address="44 Industriestrasse, Berlin, Germany", country_code="DE",
+                   payment_terms="Net 30", status="active"),
         ])
         db.session.flush()
 
