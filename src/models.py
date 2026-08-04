@@ -20,6 +20,7 @@ class Department(db.Model):
     manager_id = db.Column(db.String)
     budget = db.Column(db.Numeric(15, 2))
     location = db.Column(db.String)
+    country_code = db.Column(db.String(2))
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
@@ -77,6 +78,7 @@ class Customer(db.Model):
     email = db.Column(db.String)
     phone = db.Column(db.String)
     address = db.Column(db.String)
+    country_code = db.Column(db.String(2))
     credit_limit = db.Column(db.Numeric(15, 2), default=50000)
     current_balance = db.Column(db.Numeric(15, 2), default=0)
     status = db.Column(db.String, default="active")
@@ -102,6 +104,7 @@ class Vendor(db.Model):
     email = db.Column(db.String)
     phone = db.Column(db.String)
     address = db.Column(db.String)
+    country_code = db.Column(db.String(2))
     payment_terms = db.Column(db.String, default="Net 30")
     # category is required by the API contract
     category = db.Column(db.String)
