@@ -1,0 +1,3 @@
+$kind: collection
+name: Localization
+description: Currency and language resolution from location/address data.

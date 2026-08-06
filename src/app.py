@@ -43,6 +43,7 @@ from models import (
     Transaction,
     Vendor,
 )
+from modules.localization import DEFAULT_LOCALE, list_supported_locales, resolve_locale
 
 
 def _f(value):
@@ -64,6 +65,7 @@ def serialize_department(d):
         "budget": _f(d.budget),
         "budgetAllocated": _f(d.budget),
         "location": d.location,
+        "locale": resolve_locale(d.location),
         "createdAt": d.created_at.isoformat() + "Z" if d.created_at else None,
         "updatedAt": d.updated_at.isoformat() + "Z" if d.updated_at else None,
     }
@@ -85,10 +87,12 @@ def serialize_employee(e):
         "hireDate": _date(e.hire_date),
         "status": e.status,
         "department": {"id": dept.id, "name": dept.name} if dept else None,
+        # Currency/language derived from the employee's department location.
+        "locale": resolve_locale(dept.location) if dept else dict(DEFAULT_LOCALE),
     }
 
 
-def serialize_payroll(p):
+def serialize_payroll(p, employee_locale=None):
     return {
         "id": p.id,
         "employeeId": p.employee_id,
@@ -99,6 +103,7 @@ def serialize_payroll(p):
         "taxWithheld": _f(p.tax_withheld),
         "netPay": _f(p.net_pay),
         "status": p.status,
+        "locale": employee_locale or dict(DEFAULT_LOCALE),
     }
 
 
@@ -135,10 +140,12 @@ def serialize_customer(c):
         "creditLimit": _f(c.credit_limit),
         "currentBalance": _f(c.current_balance),
         "status": c.status,
+        "locale": resolve_locale(c.address),
     }
 
 
 def serialize_invoice(i):
+    customer = db.session.get(Customer, i.customer_id) if i.customer_id else None
     return {
         "id": i.id,
         "invoiceNumber": i.invoice_number,
@@ -149,6 +156,8 @@ def serialize_invoice(i):
         "taxAmount": _f(i.tax_amount),
         "totalAmount": _f(i.total_amount),
         "status": i.status,
+        # Invoice currency follows the billed customer's locale.
+        "locale": resolve_locale(customer.address) if customer else dict(DEFAULT_LOCALE),
     }
 
 
@@ -162,10 +171,12 @@ def serialize_vendor(v):
         "paymentTerms": v.payment_terms,
         "category": v.category,
         "status": v.status,
+        "locale": resolve_locale(v.address),
     }
 
 
 def serialize_purchase_order(p):
+    vendor = db.session.get(Vendor, p.vendor_id) if p.vendor_id else None
     return {
         "id": p.id,
         "poNumber": p.po_number,
@@ -174,6 +185,8 @@ def serialize_purchase_order(p):
         "expectedDeliveryDate": _date(p.expected_delivery_date),
         "totalAmount": _f(p.total_amount),
         "status": p.status,
+        # PO currency follows the vendor's locale.
+        "locale": resolve_locale(vendor.address) if vendor else dict(DEFAULT_LOCALE),
     }
 
 
@@ -381,6 +394,13 @@ def create_app() -> Flask:
                     'description': 'Stock management and automatic reordering',
                     'calls': ['Procurement'],
                     'calledBy': []
+                },
+                {
+                    'name': 'Localization',
+                    'path': '/api/localization',
+                    'description': 'Currency and language resolution from department/customer/vendor location',
+                    'calls': [],
+                    'calledBy': ['Human Resources', 'Payroll', 'Billing', 'Procurement']
                 }
             ],
             'characteristics': {
@@ -391,6 +411,24 @@ def create_app() -> Flask:
             }
         })
     
+    # ========================================
+    # LOCALIZATION
+    # ========================================
+
+    @app.route('/api/localization', methods=['GET'])
+    def get_localization():
+        """List locales supported across the ERP and the fallback default."""
+        return jsonify({
+            'default': DEFAULT_LOCALE,
+            'supported': list_supported_locales(),
+        })
+
+    @app.route('/api/localization/resolve', methods=['GET'])
+    def resolve_localization():
+        """Resolve currency/language for a free-text location or address."""
+        location = request.args.get('location', '')
+        return jsonify(resolve_locale(location))
+
     # Mock/Demo Data Endpoints (for when database is not configured)
     @app.route('/api/mock-stats', methods=['GET'])
     def mock_stats():
@@ -688,6 +726,7 @@ def create_app() -> Flask:
         from datetime import date as date_type
         # Derive gross pay from employee salary when not provided explicitly
         emp = db.session.get(Employee, employee_id) if employee_id else None
+        emp_dept = db.session.get(Department, emp.department_id) if emp and emp.department_id else None
         if emp and emp.salary:
             # Monthly gross from annual salary
             gross_pay = float(emp.salary) / 12
@@ -717,7 +756,8 @@ def create_app() -> Flask:
         )
         db.session.add(record)
         db.session.commit()
-        return jsonify(serialize_payroll(record)), 201
+        emp_locale = resolve_locale(emp_dept.location) if emp_dept else None
+        return jsonify(serialize_payroll(record, emp_locale)), 201
     
     def _do_process_batch_payroll():
         """Shared logic for both batch-process URL variants."""
@@ -736,6 +776,7 @@ def create_app() -> Flask:
         results = []
         for emp_id in employee_ids:
             emp = db.session.get(Employee, emp_id)
+            emp_dept = db.session.get(Department, emp.department_id) if emp and emp.department_id else None
             gross = round(float(emp.salary) / 12, 2) if emp and emp.salary else 6250.0
             deductions = 0.0
             tax = round(gross * 0.2, 2)
@@ -752,7 +793,12 @@ def create_app() -> Flask:
                 status='pending',
             )
             db.session.add(record)
-            results.append({'employeeId': emp_id, 'status': 'processed', 'netPay': net})
+            results.append({
+                'employeeId': emp_id,
+                'status': 'processed',
+                'netPay': net,
+                'locale': resolve_locale(emp_dept.location) if emp_dept else dict(DEFAULT_LOCALE),
+            })
         db.session.commit()
         return jsonify({
             'batchId': 'batch-' + str(int(datetime.utcnow().timestamp())),
@@ -778,14 +824,25 @@ def create_app() -> Flask:
             return jsonify({'error': 'Payroll record not found'}), 404
         p.status = 'approved'
         db.session.commit()
-        result = serialize_payroll(p)
+        emp = db.session.get(Employee, p.employee_id) if p.employee_id else None
+        emp_dept = db.session.get(Department, emp.department_id) if emp and emp.department_id else None
+        result = serialize_payroll(p, resolve_locale(emp_dept.location) if emp_dept else None)
         result['approvedAt'] = datetime.utcnow().isoformat() + 'Z'
         result['message'] = 'Payroll approved successfully'
         return jsonify(result)
     
+    def _locale_for_employee_id(employee_id):
+        """Best-effort locale lookup: employee -> department -> location."""
+        emp = db.session.get(Employee, employee_id) if employee_id else None
+        dept = db.session.get(Department, emp.department_id) if emp and emp.department_id else None
+        return resolve_locale(dept.location) if dept else None
+
     @app.route('/api/payroll', methods=['GET'])
     def get_all_payroll():
-        return jsonify([serialize_payroll(p) for p in PayrollRecord.query.all()])
+        return jsonify([
+            serialize_payroll(p, _locale_for_employee_id(p.employee_id))
+            for p in PayrollRecord.query.all()
+        ])
     
     @app.route('/api/payroll/<payroll_id>', methods=['GET'])
     def get_payroll_by_id(payroll_id):
@@ -793,13 +850,14 @@ def create_app() -> Flask:
         p = db.session.get(PayrollRecord, payroll_id)
         if p is None:
             return jsonify({'error': 'Payroll record not found'}), 404
-        return jsonify(serialize_payroll(p))
+        return jsonify(serialize_payroll(p, _locale_for_employee_id(p.employee_id)))
     
     @app.route('/api/payroll/employee/<employee_id>', methods=['GET'])
     def get_employee_payroll_history(employee_id):
         """Get payroll history for an employee from DB."""
         records = PayrollRecord.query.filter_by(employee_id=employee_id).all()
-        return jsonify([serialize_payroll(p) for p in records])
+        locale = _locale_for_employee_id(employee_id)
+        return jsonify([serialize_payroll(p, locale) for p in records])
     
     # ========================================
     # ACCOUNTING ROUTES
@@ -3122,6 +3180,30 @@ def create_app() -> Flask:
         except Exception as e:
             return v2_error_response('CATEGORIES_ERROR', 'Failed to fetch category breakdown', str(e), 500)
     
+    # ========================================
+    # V2 LOCALIZATION ROUTES
+    # ========================================
+
+    @app.route('/api/v2/localization', methods=['GET'])
+    def v2_get_localization():
+        """V2: List locales supported across the ERP and the fallback default."""
+        try:
+            return v2_success_response({
+                'default': DEFAULT_LOCALE,
+                'supported': list_supported_locales(),
+            })
+        except Exception as e:
+            return v2_error_response('LOCALIZATION_FETCH_ERROR', 'Failed to fetch supported locales', str(e), 500)
+
+    @app.route('/api/v2/localization/resolve', methods=['GET'])
+    def v2_resolve_localization():
+        """V2: Resolve currency/language for a free-text location or address."""
+        try:
+            location = request.args.get('location', '')
+            return v2_success_response(resolve_locale(location))
+        except Exception as e:
+            return v2_error_response('LOCALIZATION_RESOLVE_ERROR', 'Failed to resolve locale', str(e), 400)
+
     # ========================================
     # END OF V2 API ROUTES
     # ========================================

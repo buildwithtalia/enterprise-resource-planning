@@ -1,0 +1,5 @@
+$kind: http-request
+description: Get the default locale and every {country, currency, language} locale the ERP recognizes.
+url: '{{baseUrl}}/api/v2/localization'
+method: GET
+order: 1000
