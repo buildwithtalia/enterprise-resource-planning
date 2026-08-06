@@ -80,6 +80,21 @@ export const getDemoShipments = async () => {
   return response.data
 }
 
+// Localization
+// Currency/language resolved server-side from location or address strings;
+// consumers fall back to en-US/USD when a record has no locale attached.
+export const DEFAULT_LOCALE = { country: 'US', currency: 'USD', language: 'en', locale: 'en-US' }
+
+export const getLocalization = async () => {
+  const response = await api.get('/api/localization')
+  return response.data
+}
+
+export const resolveLocale = async (location: string) => {
+  const response = await api.get(`/api/localization/resolve?location=${encodeURIComponent(location)}`)
+  return response.data
+}
+
 // Human Resources
 // The HR blueprint returns {success, data, total} with snake_case field names.
 // These helpers normalise the response for the frontend.
@@ -103,6 +118,7 @@ function normaliseEmployee(emp: any) {
       : emp.departmentId
         ? { id: emp.departmentId, name: '' }
         : undefined,
+    locale: emp.locale ?? DEFAULT_LOCALE,
   }
 }
 
@@ -116,6 +132,7 @@ function normaliseDepartment(dept: any) {
     budget: dept.budget ?? dept.budgetAllocated,
     location: dept.location ?? '',
     employeeCount: dept.employeeCount ?? dept.employee_count ?? 0,
+    locale: dept.locale ?? DEFAULT_LOCALE,
   }
 }
 
@@ -201,6 +218,7 @@ function normalisePayroll(p: any) {
     overtime: Number(p.overtime ?? 0),
     status: p.status ?? 'pending',
     processedAt: p.processedAt ?? p.processed_at,
+    locale: p.locale ?? DEFAULT_LOCALE,
   }
 }
 
@@ -362,6 +380,7 @@ function normaliseCustomer(c: any) {
     currentBalance: Number(c.currentBalance ?? c.current_balance ?? 0),
     paymentTerms: c.paymentTerms ?? c.payment_terms ?? '',
     status: c.status ?? 'active',
+    locale: c.locale ?? DEFAULT_LOCALE,
   }
 }
 
@@ -384,6 +403,7 @@ function normaliseInvoice(i: any) {
     balanceDue: Number(i.balanceDue ?? i.balance_due ?? totalAmount - paidAmount),
     status: i.status ?? 'draft',
     items: Array.isArray(i.items) ? i.items : [],
+    locale: i.locale ?? DEFAULT_LOCALE,
   }
 }
 
@@ -466,6 +486,7 @@ function normaliseVendor(v: any) {
     category: v.category ?? '',
     rating: v.rating != null ? Number(v.rating) : null,
     status: v.status ?? 'active',
+    locale: v.locale ?? DEFAULT_LOCALE,
   }
 }
 
@@ -483,6 +504,7 @@ function normalisePO(p: any) {
     totalAmount: Number(p.totalAmount ?? p.total ?? 0),
     status: p.status ?? 'draft',
     items: Array.isArray(p.items) ? p.items : [],
+    locale: p.locale ?? DEFAULT_LOCALE,
   }
 }
 

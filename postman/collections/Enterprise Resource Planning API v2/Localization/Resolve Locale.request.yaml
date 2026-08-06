@@ -1,0 +1,9 @@
+$kind: http-request
+description: Resolve currency and language for a free-text location or address (e.g. a department's location or a customer's address).
+url: '{{baseUrl}}/api/v2/localization/resolve'
+method: GET
+queryParams:
+  - key: location
+    value: London
+    description: Free-text location or address to resolve
+order: 2000

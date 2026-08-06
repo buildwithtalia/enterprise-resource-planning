@@ -78,6 +78,8 @@ tags:
     description: Shipments and logistics
   - name: Inventory
     description: Stock tracking and management
+  - name: Localization
+    description: Currency and language resolution from location/address data
 
 paths:
   /health:
@@ -1074,6 +1076,62 @@ paths:
         '500':
           $ref: '#/components/responses/InternalServerError'
 
+  /localization:
+    get:
+      tags:
+        - Localization
+      summary: List Supported Locales
+      description: Returns the default locale and every {country, currency, language} locale the ERP recognizes from location/address data.
+      operationId: getLocalization
+      security: []
+      responses:
+        '200':
+          description: Supported locales retrieved successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/LocalizationResponse'
+        '429':
+          $ref: '#/components/responses/RateLimitError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /localization/resolve:
+    get:
+      tags:
+        - Localization
+      summary: Resolve Locale For Location
+      description: Resolves currency and language for a free-text location or address string (e.g. a department's `location` or a customer's `address`).
+      operationId: resolveLocalization
+      security: []
+      parameters:
+        - name: location
+          in: query
+          description: Free-text location or address to resolve (e.g. "London", "456 Vendor Ave, Chicago, IL")
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Locale resolved successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Locale'
+        '429':
+          $ref: '#/components/responses/RateLimitError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
 components:
   securitySchemes:
     bearerAuth:
@@ -1399,6 +1457,10 @@ components:
         phoneNumber:
           type: string
           example: "+1-555-0123"
+        locale:
+          allOf:
+            - $ref: '#/components/schemas/Locale'
+          description: Currency/language derived from the employee's department location.
         createdAt:
           type: string
           format: date-time
@@ -1548,6 +1610,10 @@ components:
         location:
           type: string
           example: "Building A, Floor 3"
+        locale:
+          allOf:
+            - $ref: '#/components/schemas/Locale'
+          description: Currency/language resolved from `location`.
         employeeCount:
           type: integer
           example: 25
@@ -1645,6 +1711,10 @@ components:
           type: string
           enum: [pending, approved, paid]
           example: "pending"
+        locale:
+          allOf:
+            - $ref: '#/components/schemas/Locale'
+          description: Currency/language derived from the employee's department location.
         createdAt:
           type: string
           format: date-time
@@ -1771,6 +1841,10 @@ components:
           type: string
           enum: [active, inactive, suspended]
           example: "active"
+        locale:
+          allOf:
+            - $ref: '#/components/schemas/Locale'
+          description: Currency/language resolved from `address`.
         createdAt:
           type: string
           format: date-time
@@ -1872,6 +1946,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/InvoiceItem'
+        locale:
+          allOf:
+            - $ref: '#/components/schemas/Locale'
+          description: Currency/language resolved from the billed customer's address.
         createdAt:
           type: string
           format: date-time
@@ -1988,6 +2066,10 @@ components:
           type: string
           enum: [active, inactive, suspended]
           example: "active"
+        locale:
+          allOf:
+            - $ref: '#/components/schemas/Locale'
+          description: Currency/language resolved from `address`.
         createdAt:
           type: string
           format: date-time
@@ -2081,6 +2163,10 @@ components:
           type: number
           format: double
           example: 5400.00
+        locale:
+          allOf:
+            - $ref: '#/components/schemas/Locale'
+          description: Currency/language resolved from the vendor's address.
         createdAt:
           type: string
           format: date-time
@@ -2417,3 +2503,33 @@ components:
         location:
           type: string
           example: "Warehouse A, Aisle 3, Shelf B"
+
+    Locale:
+      type: object
+      description: Currency and language resolved from a location or address string.
+      properties:
+        country:
+          type: string
+          example: "US"
+        currency:
+          type: string
+          description: ISO 4217 currency code
+          example: "USD"
+        language:
+          type: string
+          description: ISO 639-1 language code
+          example: "en"
+        locale:
+          type: string
+          description: BCP 47 locale tag
+          example: "en-US"
+
+    LocalizationResponse:
+      type: object
+      properties:
+        default:
+          $ref: '#/components/schemas/Locale'
+        supported:
+          type: array
+          items:
+            $ref: '#/components/schemas/Locale'
