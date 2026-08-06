@@ -7,6 +7,7 @@ import {
   getGeneralLedger,
   getTrialBalance,
 } from '../services/api'
+import { formatCurrency } from '../utils/locale'
 
 interface Transaction {
   id: string
@@ -170,11 +171,11 @@ export default function AccountingModule() {
         </div>
         <div className="stat-card border-purple-500">
           <p className="text-sm font-medium text-gray-600">Total Debits</p>
-          <p className="text-2xl font-bold text-gray-900 mt-2">${totalDebits.toLocaleString()}</p>
+          <p className="text-2xl font-bold text-gray-900 mt-2">{formatCurrency(totalDebits)}</p>
         </div>
         <div className="stat-card border-green-500">
           <p className="text-sm font-medium text-gray-600">Total Credits</p>
-          <p className="text-2xl font-bold text-gray-900 mt-2">${totalCredits.toLocaleString()}</p>
+          <p className="text-2xl font-bold text-gray-900 mt-2">{formatCurrency(totalCredits)}</p>
         </div>
         <div className={`stat-card ${trialBalance?.balanced ? 'border-green-500' : 'border-red-500'}`}>
           <p className="text-sm font-medium text-gray-600">Trial Balance</p>
@@ -275,10 +276,10 @@ export default function AccountingModule() {
                         <tfoot>
                           <tr className="border-t font-medium">
                             <td className="pt-2">Totals</td>
-                            <td className="pt-2 text-right">${journalDebitTotal.toLocaleString()}</td>
-                            <td className="pt-2 text-right">${journalCreditTotal.toLocaleString()}</td>
+                            <td className="pt-2 text-right">{formatCurrency(journalDebitTotal)}</td>
+                            <td className="pt-2 text-right">{formatCurrency(journalCreditTotal)}</td>
                             <td colSpan={2} className={`pt-2 pl-3 text-xs ${Math.abs(journalDebitTotal - journalCreditTotal) < 0.01 ? 'text-green-600' : 'text-red-600'}`}>
-                              {Math.abs(journalDebitTotal - journalCreditTotal) < 0.01 ? 'Balanced' : `Off by $${Math.abs(journalDebitTotal - journalCreditTotal).toLocaleString()}`}
+                              {Math.abs(journalDebitTotal - journalCreditTotal) < 0.01 ? 'Balanced' : `Off by ${formatCurrency(Math.abs(journalDebitTotal - journalCreditTotal))}`}
                             </td>
                           </tr>
                         </tfoot>
@@ -318,7 +319,7 @@ export default function AccountingModule() {
                       <tr key={t.id} className="hover:bg-gray-50">
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{t.date}</td>
                         <td className="px-6 py-4 text-sm text-gray-900">{t.description}</td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-900">${t.amount.toLocaleString()}</td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-900">{formatCurrency(t.amount)}</td>
                         <td className="px-6 py-4 whitespace-nowrap">
                           <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${t.type === 'debit' ? 'bg-purple-100 text-purple-800' : 'bg-green-100 text-green-800'}`}>
                             {t.type}
@@ -347,7 +348,7 @@ export default function AccountingModule() {
                     <div><label className="text-sm font-medium text-gray-500">Date</label><p className="text-base text-gray-900">{selected.date}</p></div>
                     <div><label className="text-sm font-medium text-gray-500">Description</label><p className="text-base text-gray-900">{selected.description}</p></div>
                     <div className="grid grid-cols-2 gap-4">
-                      <div><label className="text-sm font-medium text-gray-500">Amount</label><p className="text-base text-gray-900">${selected.amount.toLocaleString()}</p></div>
+                      <div><label className="text-sm font-medium text-gray-500">Amount</label><p className="text-base text-gray-900">{formatCurrency(selected.amount)}</p></div>
                       <div><label className="text-sm font-medium text-gray-500">Type</label><p className="text-base text-gray-900 capitalize">{selected.type}</p></div>
                     </div>
                     {selected.accountCode && <div><label className="text-sm font-medium text-gray-500">Account</label><p className="text-base text-gray-900">{selected.accountCode}</p></div>}
@@ -382,7 +383,7 @@ export default function AccountingModule() {
                   <tr key={a.code}>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-mono text-gray-900">{a.code}</td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{a.name}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-900">${a.balance.toLocaleString()}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-900">{formatCurrency(a.balance)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -397,11 +398,11 @@ export default function AccountingModule() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="p-4 bg-purple-50 rounded-lg">
               <p className="text-sm font-medium text-purple-700">Total Debits</p>
-              <p className="text-2xl font-bold text-purple-900 mt-1">${trialBalance.totalDebits.toLocaleString()}</p>
+              <p className="text-2xl font-bold text-purple-900 mt-1">{formatCurrency(trialBalance.totalDebits)}</p>
             </div>
             <div className="p-4 bg-green-50 rounded-lg">
               <p className="text-sm font-medium text-green-700">Total Credits</p>
-              <p className="text-2xl font-bold text-green-900 mt-1">${trialBalance.totalCredits.toLocaleString()}</p>
+              <p className="text-2xl font-bold text-green-900 mt-1">{formatCurrency(trialBalance.totalCredits)}</p>
             </div>
             <div className={`p-4 rounded-lg ${trialBalance.balanced ? 'bg-blue-50' : 'bg-red-50'}`}>
               <p className={`text-sm font-medium ${trialBalance.balanced ? 'text-blue-700' : 'text-red-700'}`}>Status</p>

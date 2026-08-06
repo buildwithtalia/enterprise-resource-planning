@@ -43,6 +43,7 @@ from models import (
     Transaction,
     Vendor,
 )
+from locale_utils import get_locale_for_location
 
 
 def _f(value):
@@ -55,6 +56,7 @@ def _date(value):
 
 
 def serialize_department(d):
+    locale = get_locale_for_location(d.location)
     return {
         "id": d.id,
         "name": d.name,
@@ -64,6 +66,9 @@ def serialize_department(d):
         "budget": _f(d.budget),
         "budgetAllocated": _f(d.budget),
         "location": d.location,
+        # Localisation: currency and language derived from the office location.
+        "currency": locale["currency"],
+        "language": locale["language"],
         "createdAt": d.created_at.isoformat() + "Z" if d.created_at else None,
         "updatedAt": d.updated_at.isoformat() + "Z" if d.updated_at else None,
     }
@@ -71,6 +76,7 @@ def serialize_department(d):
 
 def serialize_employee(e):
     dept = db.session.get(Department, e.department_id) if e.department_id else None
+    locale = get_locale_for_location(dept.location if dept else None)
     return {
         "id": e.id,
         "firstName": e.first_name,
@@ -85,10 +91,16 @@ def serialize_employee(e):
         "hireDate": _date(e.hire_date),
         "status": e.status,
         "department": {"id": dept.id, "name": dept.name} if dept else None,
+        # Localisation: inherited from the employee's department location.
+        "currency": locale["currency"],
+        "language": locale["language"],
     }
 
 
 def serialize_payroll(p):
+    emp = db.session.get(Employee, p.employee_id) if p.employee_id else None
+    dept = db.session.get(Department, emp.department_id) if emp and emp.department_id else None
+    locale = get_locale_for_location(dept.location if dept else None)
     return {
         "id": p.id,
         "employeeId": p.employee_id,
@@ -99,6 +111,9 @@ def serialize_payroll(p):
         "taxWithheld": _f(p.tax_withheld),
         "netPay": _f(p.net_pay),
         "status": p.status,
+        # Localisation: currency/language of the paid employee's department.
+        "currency": locale["currency"],
+        "language": locale["language"],
     }
 
 
@@ -113,6 +128,8 @@ def serialize_transaction(t):
 
 
 def serialize_budget(b):
+    dept = db.session.get(Department, b.department_id) if b.department_id else None
+    locale = get_locale_for_location(dept.location if dept else None)
     return {
         "id": b.id,
         "departmentId": b.department_id,
@@ -122,10 +139,14 @@ def serialize_budget(b):
         "spentAmount": _f(b.spent_amount),
         "remainingAmount": _f(b.allocated_amount) - _f(b.spent_amount),
         "status": b.status,
+        # Localisation: currency/language of the budget's owning department.
+        "currency": locale["currency"],
+        "language": locale["language"],
     }
 
 
 def serialize_customer(c):
+    locale = get_locale_for_location(c.address)
     return {
         "id": c.id,
         "name": c.name,
@@ -135,10 +156,15 @@ def serialize_customer(c):
         "creditLimit": _f(c.credit_limit),
         "currentBalance": _f(c.current_balance),
         "status": c.status,
+        # Localisation: currency/language derived from the customer's address.
+        "currency": locale["currency"],
+        "language": locale["language"],
     }
 
 
 def serialize_invoice(i):
+    customer = db.session.get(Customer, i.customer_id) if i.customer_id else None
+    locale = get_locale_for_location(customer.address if customer else None)
     return {
         "id": i.id,
         "invoiceNumber": i.invoice_number,
@@ -149,10 +175,14 @@ def serialize_invoice(i):
         "taxAmount": _f(i.tax_amount),
         "totalAmount": _f(i.total_amount),
         "status": i.status,
+        # Localisation: currency/language of the billed customer.
+        "currency": locale["currency"],
+        "language": locale["language"],
     }
 
 
 def serialize_vendor(v):
+    locale = get_locale_for_location(v.address)
     return {
         "id": v.id,
         "name": v.name,
@@ -162,10 +192,15 @@ def serialize_vendor(v):
         "paymentTerms": v.payment_terms,
         "category": v.category,
         "status": v.status,
+        # Localisation: currency/language derived from the vendor's address.
+        "currency": locale["currency"],
+        "language": locale["language"],
     }
 
 
 def serialize_purchase_order(p):
+    vendor = db.session.get(Vendor, p.vendor_id) if p.vendor_id else None
+    locale = get_locale_for_location(vendor.address if vendor else None)
     return {
         "id": p.id,
         "poNumber": p.po_number,
@@ -174,6 +209,9 @@ def serialize_purchase_order(p):
         "expectedDeliveryDate": _date(p.expected_delivery_date),
         "totalAmount": _f(p.total_amount),
         "status": p.status,
+        # Localisation: currency/language of the fulfilling vendor.
+        "currency": locale["currency"],
+        "language": locale["language"],
     }
 
 
@@ -197,6 +235,7 @@ def serialize_inventory_item(i):
 
 
 def serialize_shipment(s):
+    locale = get_locale_for_location(s.origin)
     return {
         # Contract uses `shipmentId`; also expose `id` for legacy callers
         "id": s.id,
@@ -211,6 +250,9 @@ def serialize_shipment(s):
         "estimatedDeliveryDate": _date(s.estimated_delivery),
         "estimatedDelivery": _date(s.estimated_delivery),
         "status": s.status,
+        # Localisation: currency/language of the shipment's origin.
+        "currency": locale["currency"],
+        "language": locale["language"],
     }
 
 # Import mock data service
@@ -391,6 +433,17 @@ def create_app() -> Flask:
             }
         })
     
+    # Localisation endpoint
+    @app.route('/api/locale', methods=['GET'])
+    def get_locale():
+        """Resolve currency/language for a location, e.g. ?location=Berlin.
+
+        Used by downstream services and the frontend to localise amounts
+        without duplicating the location-to-locale mapping.
+        """
+        location = request.args.get('location')
+        return jsonify(get_locale_for_location(location))
+
     # Mock/Demo Data Endpoints (for when database is not configured)
     @app.route('/api/mock-stats', methods=['GET'])
     def mock_stats():
