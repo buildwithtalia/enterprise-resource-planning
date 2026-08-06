@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { resolveLocale } from '../utils/locale'
 
 const api = axios.create({
   baseURL: '',
@@ -85,6 +86,7 @@ export const getDemoShipments = async () => {
 // These helpers normalise the response for the frontend.
 function normaliseEmployee(emp: any) {
   if (!emp) return emp
+  const locale = resolveLocale(emp.location)
   return {
     id: String(emp.id),
     firstName: emp.firstName ?? emp.first_name ?? '',
@@ -103,11 +105,15 @@ function normaliseEmployee(emp: any) {
       : emp.departmentId
         ? { id: emp.departmentId, name: '' }
         : undefined,
+    // Localisation: prefer the API's own fields, fall back to a client-side guess.
+    currency: emp.currency ?? locale.currency,
+    language: emp.language ?? locale.language,
   }
 }
 
 function normaliseDepartment(dept: any) {
   if (!dept) return dept
+  const locale = resolveLocale(dept.location)
   return {
     id: String(dept.id),
     name: dept.name ?? '',
@@ -116,6 +122,8 @@ function normaliseDepartment(dept: any) {
     budget: dept.budget ?? dept.budgetAllocated,
     location: dept.location ?? '',
     employeeCount: dept.employeeCount ?? dept.employee_count ?? 0,
+    currency: dept.currency ?? locale.currency,
+    language: dept.language ?? locale.language,
   }
 }
 
@@ -201,6 +209,8 @@ function normalisePayroll(p: any) {
     overtime: Number(p.overtime ?? 0),
     status: p.status ?? 'pending',
     processedAt: p.processedAt ?? p.processed_at,
+    currency: p.currency ?? 'USD',
+    language: p.language ?? 'en-US',
   }
 }
 
@@ -312,6 +322,8 @@ function normaliseBudget(b: any) {
     spentAmount: spent,
     remainingAmount: Number(b.remainingAmount ?? b.remaining_amount ?? allocated - spent),
     status: b.status ?? 'active',
+    currency: b.currency ?? 'USD',
+    language: b.language ?? 'en-US',
   }
 }
 
@@ -352,6 +364,7 @@ export const getFinancialReport = async (reportType: string = 'summary') => {
 // Billing
 function normaliseCustomer(c: any) {
   if (!c) return c
+  const locale = resolveLocale(c.address)
   return {
     id: String(c.id),
     name: c.name ?? '',
@@ -362,6 +375,8 @@ function normaliseCustomer(c: any) {
     currentBalance: Number(c.currentBalance ?? c.current_balance ?? 0),
     paymentTerms: c.paymentTerms ?? c.payment_terms ?? '',
     status: c.status ?? 'active',
+    currency: c.currency ?? locale.currency,
+    language: c.language ?? locale.language,
   }
 }
 
@@ -384,6 +399,8 @@ function normaliseInvoice(i: any) {
     balanceDue: Number(i.balanceDue ?? i.balance_due ?? totalAmount - paidAmount),
     status: i.status ?? 'draft',
     items: Array.isArray(i.items) ? i.items : [],
+    currency: i.currency ?? 'USD',
+    language: i.language ?? 'en-US',
   }
 }
 
@@ -456,6 +473,7 @@ export const getOverdueInvoices = async () => {
 // Procurement
 function normaliseVendor(v: any) {
   if (!v) return v
+  const locale = resolveLocale(v.address)
   return {
     id: String(v.id),
     name: v.name ?? '',
@@ -466,6 +484,8 @@ function normaliseVendor(v: any) {
     category: v.category ?? '',
     rating: v.rating != null ? Number(v.rating) : null,
     status: v.status ?? 'active',
+    currency: v.currency ?? locale.currency,
+    language: v.language ?? locale.language,
   }
 }
 
@@ -483,6 +503,8 @@ function normalisePO(p: any) {
     totalAmount: Number(p.totalAmount ?? p.total ?? 0),
     status: p.status ?? 'draft',
     items: Array.isArray(p.items) ? p.items : [],
+    currency: p.currency ?? 'USD',
+    language: p.language ?? 'en-US',
   }
 }
 
@@ -572,6 +594,7 @@ export const cancelPurchaseOrder = async (id: string) => {
 // Supply Chain
 function normaliseShipment(s: any) {
   if (!s) return s
+  const locale = resolveLocale(s.origin)
   return {
     id: String(s.id),
     trackingNumber: s.trackingNumber ?? s.tracking_number ?? '',
@@ -585,6 +608,8 @@ function normaliseShipment(s: any) {
     shippingCost: s.shippingCost != null ? Number(s.shippingCost) : null,
     totalWeight: s.totalWeight != null ? Number(s.totalWeight) : null,
     status: s.status ?? 'pending',
+    currency: s.currency ?? locale.currency,
+    language: s.language ?? locale.language,
   }
 }
 
@@ -658,8 +683,10 @@ function normaliseInventoryItem(i: any) {
     reorderPoint: Number(i.reorderPoint ?? i.reorder_point ?? 0),
     reorderQuantity: Number(i.reorderQuantity ?? i.reorder_quantity ?? 0),
     unitPrice: Number(i.unitPrice ?? i.unit_price ?? 0),
-    location: i.location ?? '',
+    location: i.location ?? i.warehouseLocation ?? '',
     status: i.status ?? 'active',
+    currency: i.currency ?? resolveLocale(i.location ?? i.warehouseLocation).currency,
+    language: i.language ?? resolveLocale(i.location ?? i.warehouseLocation).language,
   }
 }
 

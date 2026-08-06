@@ -14,6 +14,7 @@ import {
   receivePurchaseOrder,
   cancelPurchaseOrder,
 } from '../services/api'
+import { formatCurrency } from '../utils/locale'
 
 function extractApiErrorMessage(e: any, fallback: string): string {
   const data = e?.response?.data
@@ -36,6 +37,8 @@ interface Vendor {
   category: string
   rating: number | null
   status: string
+  currency?: string
+  language?: string
 }
 
 interface PurchaseOrder {
@@ -50,6 +53,8 @@ interface PurchaseOrder {
   totalAmount: number
   status: string
   items: any[]
+  currency?: string
+  language?: string
 }
 
 export default function ProcurementModule() {
@@ -205,7 +210,7 @@ export default function ProcurementModule() {
 
       <div className="card mb-6">
         <p className="text-sm font-medium text-gray-600">Total Spend (all POs)</p>
-        <p className="text-2xl font-bold text-gray-900 mt-1">${totalSpend.toLocaleString()}</p>
+        <p className="text-2xl font-bold text-gray-900 mt-1">{formatCurrency(totalSpend)}</p>
       </div>
 
       <div className="mb-6 border-b border-gray-200">
@@ -314,7 +319,7 @@ export default function ProcurementModule() {
                           <div>On-time delivery: <strong>{vendorPerf.onTimeDeliveryRate}%</strong></div>
                           <div>Quality score: <strong>{vendorPerf.qualityScore}/5</strong></div>
                           <div>Total orders: <strong>{vendorPerf.totalOrders}</strong></div>
-                          <div>Total spent: <strong>${(vendorPerf.totalSpent || 0).toLocaleString()}</strong></div>
+                          <div>Total spent: <strong>{formatCurrency(vendorPerf.totalSpent || 0, selectedVendor?.currency, selectedVendor?.language)}</strong></div>
                         </div>
                       </div>
                     )}
@@ -404,7 +409,7 @@ export default function ProcurementModule() {
                         <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{p.poNumber}</td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{vendorName(p.vendorId)}</td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">{p.orderDate}{p.expectedDeliveryDate ? ` → ${p.expectedDeliveryDate}` : ''}</td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-900">${p.totalAmount.toLocaleString()}</td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-900">{formatCurrency(p.totalAmount, p.currency, p.language)}</td>
                         <td className="px-6 py-4 whitespace-nowrap"><span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${statusBadge(p.status)}`}>{p.status}</span></td>
                         <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium space-x-2">
                           <button onClick={() => handleViewPO(p.id)} className="text-blue-600 hover:text-blue-900">View</button>
@@ -446,7 +451,7 @@ export default function ProcurementModule() {
                       <div><label className="text-sm font-medium text-gray-500">Order Date</label><p className="text-base text-gray-900">{selectedPO.orderDate}</p></div>
                       <div><label className="text-sm font-medium text-gray-500">Expected</label><p className="text-base text-gray-900">{selectedPO.expectedDeliveryDate || '—'}</p></div>
                     </div>
-                    <div><label className="text-sm font-medium text-gray-500">Total Amount</label><p className="text-base font-semibold text-gray-900">${selectedPO.totalAmount.toLocaleString()}</p></div>
+                    <div><label className="text-sm font-medium text-gray-500">Total Amount</label><p className="text-base font-semibold text-gray-900">{formatCurrency(selectedPO.totalAmount, selectedPO.currency, selectedPO.language)}</p></div>
                     <div><label className="text-sm font-medium text-gray-500">Status</label><p className="text-base"><span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${statusBadge(selectedPO.status)}`}>{selectedPO.status}</span></p></div>
                   </div>
                   <div className="flex justify-end pt-6 border-t mt-6">
