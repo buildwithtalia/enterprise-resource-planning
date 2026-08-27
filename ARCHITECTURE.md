@@ -23,6 +23,7 @@ This is a **monolithic enterprise resource planning (ERP) system** demonstrating
 - Common authentication (`/src/middleware/auth.ts`)
 - Common logging (`/src/middleware/logger.ts`)
 - Common error handling (`/src/middleware/errorHandler.ts`)
+- Common localization — a `before_request` hook resolves the caller's locale (currency + language) from headers/query params and stashes it on `flask.g`; the shared serializers convert monetary values and translate status labels accordingly (`src/localization.py`)
 - All HTTP requests flow through same middleware stack
 
 ### Cross-Module Coupling
