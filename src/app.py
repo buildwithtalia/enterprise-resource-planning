@@ -4,7 +4,7 @@ All modules are bundled together in a single Flask application
 Shared middleware, shared database, shared dependencies
 """
 
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, request, g
 from sqlalchemy import text
 from datetime import datetime
 import logging
@@ -29,6 +29,7 @@ sentry_sdk.init(
 )
 
 from db import db, init_db
+import localization
 import models  # noqa: F401  Register SQLAlchemy models with `db`
 from models import (
     Budget,
@@ -54,6 +55,32 @@ def _date(value):
     return value.isoformat() if value is not None else None
 
 
+def _active_currency():
+    """Currency for the current request (set by the locale middleware)."""
+    return getattr(g, "currency", localization.DEFAULT_CURRENCY)
+
+
+def _active_language():
+    """Language for the current request (set by the locale middleware)."""
+    return getattr(g, "language", localization.DEFAULT_LANGUAGE)
+
+
+def _money(value):
+    """Serialize a monetary amount (stored in USD) into the active currency.
+
+    Values are cast to float and converted using the request's resolved
+    currency. When the caller has not asked for a currency the active currency
+    is USD (rate 1.0), so amounts are returned unchanged — keeping existing
+    consumers backward compatible while enabling location-based currencies.
+    """
+    return localization.convert_amount(_f(value), _active_currency())
+
+
+def _localize_status(value):
+    """Translate a record status into the request's active language."""
+    return localization.translate(value, _active_language())
+
+
 def serialize_department(d):
     return {
         "id": d.id,
@@ -61,8 +88,9 @@ def serialize_department(d):
         "code": d.code,
         "description": d.description,
         "managerId": d.manager_id,
-        "budget": _f(d.budget),
-        "budgetAllocated": _f(d.budget),
+        "budget": _money(d.budget),
+        "budgetAllocated": _money(d.budget),
+        "currency": _active_currency(),
         "location": d.location,
         "createdAt": d.created_at.isoformat() + "Z" if d.created_at else None,
         "updatedAt": d.updated_at.isoformat() + "Z" if d.updated_at else None,
@@ -81,9 +109,11 @@ def serialize_employee(e):
         # legacy callers may use position.
         "position": e.position,
         "jobTitle": e.position,
-        "salary": _f(e.salary),
+        "salary": _money(e.salary),
+        "currency": _active_currency(),
         "hireDate": _date(e.hire_date),
         "status": e.status,
+        "statusLabel": _localize_status(e.status),
         "department": {"id": dept.id, "name": dept.name} if dept else None,
     }
 
@@ -94,11 +124,13 @@ def serialize_payroll(p):
         "employeeId": p.employee_id,
         "payPeriodStart": _date(p.pay_period_start),
         "payPeriodEnd": _date(p.pay_period_end),
-        "grossPay": _f(p.gross_pay),
-        "deductions": _f(p.deductions),
-        "taxWithheld": _f(p.tax_withheld),
-        "netPay": _f(p.net_pay),
+        "grossPay": _money(p.gross_pay),
+        "deductions": _money(p.deductions),
+        "taxWithheld": _money(p.tax_withheld),
+        "netPay": _money(p.net_pay),
+        "currency": _active_currency(),
         "status": p.status,
+        "statusLabel": _localize_status(p.status),
     }
 
 
@@ -107,7 +139,8 @@ def serialize_transaction(t):
         "id": t.id,
         "date": _date(t.date),
         "description": t.description,
-        "amount": _f(t.amount),
+        "amount": _money(t.amount),
+        "currency": _active_currency(),
         "type": t.type,
     }
 
@@ -118,10 +151,14 @@ def serialize_budget(b):
         "departmentId": b.department_id,
         "fiscalYear": b.fiscal_year,
         "quarter": b.quarter,
-        "allocatedAmount": _f(b.allocated_amount),
-        "spentAmount": _f(b.spent_amount),
-        "remainingAmount": _f(b.allocated_amount) - _f(b.spent_amount),
+        "allocatedAmount": _money(b.allocated_amount),
+        "spentAmount": _money(b.spent_amount),
+        "remainingAmount": localization.convert_amount(
+            _f(b.allocated_amount) - _f(b.spent_amount), _active_currency()
+        ),
+        "currency": _active_currency(),
         "status": b.status,
+        "statusLabel": _localize_status(b.status),
     }
 
 
@@ -132,9 +169,13 @@ def serialize_customer(c):
         "email": c.email,
         "phone": c.phone,
         "address": c.address,
-        "creditLimit": _f(c.credit_limit),
-        "currentBalance": _f(c.current_balance),
+        "country": c.country,
+        "billingCurrency": c.currency or localization.currency_for_country(c.country) or localization.DEFAULT_CURRENCY,
+        "creditLimit": _money(c.credit_limit),
+        "currentBalance": _money(c.current_balance),
+        "currency": _active_currency(),
         "status": c.status,
+        "statusLabel": _localize_status(c.status),
     }
 
 
@@ -145,10 +186,12 @@ def serialize_invoice(i):
         "customerId": i.customer_id,
         "issueDate": _date(i.issue_date),
         "dueDate": _date(i.due_date),
-        "subtotal": _f(i.subtotal),
-        "taxAmount": _f(i.tax_amount),
-        "totalAmount": _f(i.total_amount),
+        "subtotal": _money(i.subtotal),
+        "taxAmount": _money(i.tax_amount),
+        "totalAmount": _money(i.total_amount),
+        "currency": _active_currency(),
         "status": i.status,
+        "statusLabel": _localize_status(i.status),
     }
 
 
@@ -162,6 +205,7 @@ def serialize_vendor(v):
         "paymentTerms": v.payment_terms,
         "category": v.category,
         "status": v.status,
+        "statusLabel": _localize_status(v.status),
     }
 
 
@@ -172,8 +216,10 @@ def serialize_purchase_order(p):
         "vendorId": p.vendor_id,
         "orderDate": _date(p.order_date),
         "expectedDeliveryDate": _date(p.expected_delivery_date),
-        "totalAmount": _f(p.total_amount),
+        "totalAmount": _money(p.total_amount),
+        "currency": _active_currency(),
         "status": p.status,
+        "statusLabel": _localize_status(p.status),
     }
 
 
@@ -185,7 +231,8 @@ def serialize_inventory_item(i):
         "name": i.name,
         "description": i.description,
         "category": i.category,
-        "unitPrice": _f(i.unit_price),
+        "unitPrice": _money(i.unit_price),
+        "currency": _active_currency(),
         # Contract uses `quantity`; also expose `quantityOnHand` for legacy callers.
         "quantity": qty,
         "quantityOnHand": qty,
@@ -211,6 +258,7 @@ def serialize_shipment(s):
         "estimatedDeliveryDate": _date(s.estimated_delivery),
         "estimatedDelivery": _date(s.estimated_delivery),
         "status": s.status,
+        "statusLabel": _localize_status(s.status),
     }
 
 # Import mock data service
@@ -278,6 +326,34 @@ def request_logger_middleware():
     logger.info(f"{request.method} {request.path} - {request.remote_addr}")
 
 
+def localization_middleware():
+    """Resolve the request's locale (country/currency/language) once per request.
+
+    Signals are read from headers (``X-Country``, ``X-Currency``,
+    ``X-Language``, ``Accept-Language``) with query params
+    (``country``, ``currency``, ``lang``) taking precedence so links and
+    dashboards can pin a locale. The result is stashed on ``flask.g`` for the
+    shared serializers to consume.
+    """
+    country = request.args.get("country") or request.headers.get("X-Country")
+    currency = request.args.get("currency") or request.headers.get("X-Currency")
+    language = (
+        request.args.get("lang")
+        or request.args.get("language")
+        or request.headers.get("X-Language")
+    )
+    resolved = localization.resolve_locale(
+        country=country,
+        currency=currency,
+        language=language,
+        accept_language=request.headers.get("Accept-Language"),
+    )
+    g.country = resolved["country"]
+    g.currency = resolved["currency"]
+    g.language = resolved["language"]
+    g.locale = resolved
+
+
 def create_app() -> Flask:
     """
     Create and configure the Flask application
@@ -293,6 +369,14 @@ def create_app() -> Flask:
     def before_request():
         """Execute before each request - equivalent to Express middleware"""
         request_logger_middleware()
+        localization_middleware()
+
+    @app.after_request
+    def after_request(response):
+        """Advertise the resolved language/currency on every response."""
+        response.headers["Content-Language"] = getattr(g, "language", localization.DEFAULT_LANGUAGE)
+        response.headers["X-Currency"] = getattr(g, "currency", localization.DEFAULT_CURRENCY)
+        return response
 
     # Health check endpoint
     @app.route('/health', methods=['GET'])
@@ -387,8 +471,85 @@ def create_app() -> Flask:
                 'deploymentUnit': 'Single monolithic application',
                 'database': 'Shared Neon (serverless PostgreSQL) database',
                 'coupling': 'Tight coupling between modules (direct service calls)',
-                'middleware': 'Shared authentication, logging, and error handling'
+                'middleware': 'Shared authentication, logging, localisation, and error handling'
+            },
+            'localization': {
+                'path': '/api/localization',
+                'description': 'Location-based currency and language support',
+                'defaultCurrency': localization.DEFAULT_CURRENCY,
+                'defaultLanguage': localization.DEFAULT_LANGUAGE,
+                'supportedCurrencies': sorted(localization.SUPPORTED_CURRENCIES.keys()),
+                'supportedLanguages': sorted(localization.SUPPORTED_LANGUAGES.keys()),
+                'activeLocale': getattr(g, 'locale', None),
+                'selectors': {
+                    'headers': ['X-Country', 'X-Currency', 'X-Language', 'Accept-Language'],
+                    'queryParams': ['country', 'currency', 'lang']
+                }
             }
+        })
+
+    # ========================================
+    # LOCALIZATION ROUTES (shared, location-based currency & language)
+    # ========================================
+    @app.route('/api/localization', methods=['GET'])
+    def localization_info():
+        """Summary of localisation support and the caller's active locale."""
+        return jsonify({
+            'activeLocale': g.locale,
+            'defaultCurrency': localization.DEFAULT_CURRENCY,
+            'defaultLanguage': localization.DEFAULT_LANGUAGE,
+            'baseCurrency': localization.BASE_CURRENCY,
+            'currencies': localization.list_currencies(),
+            'languages': localization.list_languages(),
+            'countries': localization.list_countries(),
+        })
+
+    @app.route('/api/localization/currencies', methods=['GET'])
+    def localization_currencies():
+        """List supported currencies with symbol, decimals and base rate."""
+        return jsonify({'currencies': localization.list_currencies()})
+
+    @app.route('/api/localization/languages', methods=['GET'])
+    def localization_languages():
+        """List supported display languages."""
+        return jsonify({'languages': localization.list_languages()})
+
+    @app.route('/api/localization/countries', methods=['GET'])
+    def localization_countries():
+        """List supported countries and their default currency/language."""
+        return jsonify({'countries': localization.list_countries()})
+
+    @app.route('/api/localization/resolve', methods=['GET'])
+    def localization_resolve():
+        """Resolve an effective locale for a location/currency/language combo."""
+        resolved = localization.resolve_locale(
+            country=request.args.get('country'),
+            currency=request.args.get('currency'),
+            language=request.args.get('lang') or request.args.get('language'),
+            accept_language=request.headers.get('Accept-Language'),
+        )
+        return jsonify(resolved)
+
+    @app.route('/api/localization/convert', methods=['GET'])
+    def localization_convert():
+        """Convert a monetary amount between supported currencies."""
+        try:
+            amount = float(request.args.get('amount', 0))
+        except (TypeError, ValueError):
+            return jsonify({'error': 'amount must be a number'}), 400
+        from_currency = (request.args.get('from') or localization.BASE_CURRENCY).upper()
+        to_currency = (request.args.get('to') or _active_currency()).upper()
+        if not localization.is_supported_currency(from_currency):
+            return jsonify({'error': f'Unsupported currency: {from_currency}'}), 400
+        if not localization.is_supported_currency(to_currency):
+            return jsonify({'error': f'Unsupported currency: {to_currency}'}), 400
+        converted = localization.convert_amount(amount, to_currency, from_currency)
+        return jsonify({
+            'amount': amount,
+            'from': from_currency,
+            'to': to_currency,
+            'convertedAmount': converted,
+            'formatted': localization.format_currency(converted, to_currency),
         })
     
     # Mock/Demo Data Endpoints (for when database is not configured)
@@ -947,6 +1108,8 @@ def create_app() -> Flask:
             email=data.get('email'),
             phone=data.get('phone'),
             address=data.get('address'),
+            country=data.get('country'),
+            currency=data.get('currency') or localization.currency_for_country(data.get('country')),
             credit_limit=data.get('creditLimit', 50000),
             current_balance=0,
             status='active',
@@ -1701,6 +1864,71 @@ def create_app() -> Flask:
     # - DELETE endpoint for employees (204 No Content)
     # - Batch operations return 202 Accepted
     # - No demo endpoints in v2
+
+    # ========================================
+    # V2 LOCALIZATION ROUTES
+    # ========================================
+
+    @app.route('/api/v2/localization', methods=['GET'])
+    def v2_localization_info():
+        """V2: Localisation summary and the caller's active locale."""
+        return v2_success_response({
+            'activeLocale': g.locale,
+            'defaultCurrency': localization.DEFAULT_CURRENCY,
+            'defaultLanguage': localization.DEFAULT_LANGUAGE,
+            'baseCurrency': localization.BASE_CURRENCY,
+            'currencies': localization.list_currencies(),
+            'languages': localization.list_languages(),
+            'countries': localization.list_countries(),
+        })
+
+    @app.route('/api/v2/localization/currencies', methods=['GET'])
+    def v2_localization_currencies():
+        """V2: Supported currencies."""
+        return v2_success_response({'currencies': localization.list_currencies()})
+
+    @app.route('/api/v2/localization/languages', methods=['GET'])
+    def v2_localization_languages():
+        """V2: Supported languages."""
+        return v2_success_response({'languages': localization.list_languages()})
+
+    @app.route('/api/v2/localization/countries', methods=['GET'])
+    def v2_localization_countries():
+        """V2: Supported countries with default currency/language."""
+        return v2_success_response({'countries': localization.list_countries()})
+
+    @app.route('/api/v2/localization/resolve', methods=['GET'])
+    def v2_localization_resolve():
+        """V2: Resolve an effective locale from location/currency/language."""
+        resolved = localization.resolve_locale(
+            country=request.args.get('country'),
+            currency=request.args.get('currency'),
+            language=request.args.get('lang') or request.args.get('language'),
+            accept_language=request.headers.get('Accept-Language'),
+        )
+        return v2_success_response(resolved)
+
+    @app.route('/api/v2/localization/convert', methods=['GET'])
+    def v2_localization_convert():
+        """V2: Convert a monetary amount between supported currencies."""
+        try:
+            amount = float(request.args.get('amount', 0))
+        except (TypeError, ValueError):
+            return v2_error_response('INVALID_AMOUNT', 'amount must be a number', None, 400)
+        from_currency = (request.args.get('from') or localization.BASE_CURRENCY).upper()
+        to_currency = (request.args.get('to') or _active_currency()).upper()
+        if not localization.is_supported_currency(from_currency):
+            return v2_error_response('UNSUPPORTED_CURRENCY', f'Unsupported currency: {from_currency}', None, 400)
+        if not localization.is_supported_currency(to_currency):
+            return v2_error_response('UNSUPPORTED_CURRENCY', f'Unsupported currency: {to_currency}', None, 400)
+        converted = localization.convert_amount(amount, to_currency, from_currency)
+        return v2_success_response({
+            'amount': amount,
+            'from': from_currency,
+            'to': to_currency,
+            'convertedAmount': converted,
+            'formatted': localization.format_currency(converted, to_currency),
+        })
 
     # ========================================
     # V2 HUMAN RESOURCES ROUTES

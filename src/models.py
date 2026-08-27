@@ -77,6 +77,11 @@ class Customer(db.Model):
     email = db.Column(db.String)
     phone = db.Column(db.String)
     address = db.Column(db.String)
+    # ISO 3166-1 alpha-2 country code; drives the customer's default currency
+    # and language for localisation.
+    country = db.Column(db.String)
+    # Preferred billing currency (ISO 4217). Falls back to the country default.
+    currency = db.Column(db.String)
     credit_limit = db.Column(db.Numeric(15, 2), default=50000)
     current_balance = db.Column(db.Numeric(15, 2), default=0)
     status = db.Column(db.String, default="active")
