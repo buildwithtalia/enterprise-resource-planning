@@ -1,0 +1,12 @@
+$kind: http-request
+description: |-
+  Returns the supported currencies, languages and countries along with the
+  caller's resolved active locale. The optional locale headers below show how to
+  pin the response to a location — remove or edit them to change the locale.
+url: '{{baseUrl}}/api/localization'
+method: GET
+headers:
+  X-Country: '{{country}}'
+  X-Currency: '{{currency}}'
+  X-Language: '{{language}}'
+order: 1000

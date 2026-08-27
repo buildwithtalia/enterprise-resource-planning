@@ -87,6 +87,51 @@ The application exposes two API versions simultaneously.
 
 See [`postman/specifications/V1_TO_V2_MIGRATION_GUIDE.md`](postman/specifications/V1_TO_V2_MIGRATION_GUIDE.md) for a full breakdown of breaking changes and migration steps.
 
+## Localization
+
+The ERP has first-class, location-based localization for **currencies** and **languages**,
+implemented as a shared dependency in `src/localization.py` and applied by middleware to every
+request — mirroring the app's monolithic "shared services" design.
+
+### How a locale is resolved
+
+Every request resolves an effective locale using the following precedence (highest first):
+
+1. Explicit currency / language — `X-Currency` / `X-Language` headers, or `currency` / `lang` query params.
+2. Location — `X-Country` header or `country` query param, mapped to that country's default currency and language.
+3. `Accept-Language` header.
+4. System defaults (`USD` / `en`).
+
+The resolved language and currency are echoed back on every response via the `Content-Language`
+and `X-Currency` headers.
+
+### What it affects
+
+- **Currencies** — all monetary amounts are stored and computed in a base currency (USD) and
+  converted into the caller's active currency on the way out. Money-bearing objects also carry a
+  `currency` field. When no currency is requested the active currency is USD (rate 1.0), so
+  existing consumers are unaffected.
+- **Languages** — record statuses are returned with a translated `statusLabel` field alongside the
+  raw `status`.
+- **Customers** carry a `country` and preferred `billingCurrency` derived from their location.
+
+### Examples
+
+```bash
+# Invoices with amounts converted to EUR and statuses in French
+curl -H "X-Currency: EUR" -H "X-Language: fr" http://localhost:3001/api/v2/billing/invoices
+
+# Resolve the default locale for Japan
+curl "http://localhost:3001/api/localization/resolve?country=JP"
+
+# Convert 1,000 USD to INR
+curl "http://localhost:3001/api/localization/convert?amount=1000&from=USD&to=INR"
+```
+
+The React frontend exposes currency and language pickers in the header (see
+`frontend/src/context/LocalizationContext.tsx`); the selection is sent on every API call and used
+to format all monetary values.
+
 ## API Endpoints
 
 All modules are served from a single application on **http://localhost:3001**.
@@ -96,6 +141,18 @@ All modules are served from a single application on **http://localhost:3001**.
 |--------|------|-------------|
 | `GET` | `/health` | Health check |
 | `GET` | `/api` | API info and module listing |
+
+### Localization (`/api/localization` · `/api/v2/localization`)
+| Method | Path | Description |
+|--------|------|-------------|
+| `GET` | `/localization` | Supported currencies/languages/countries + active locale |
+| `GET` | `/localization/currencies` | List supported currencies |
+| `GET` | `/localization/languages` | List supported languages |
+| `GET` | `/localization/countries` | List supported countries and their defaults |
+| `GET` | `/localization/resolve` | Resolve a locale from `country`/`currency`/`lang` |
+| `GET` | `/localization/convert` | Convert an amount between currencies (`amount`, `from`, `to`) |
+
+See [Localization](#localization) below for how currency and language are applied to every response.
 
 ### Human Resources (`/api/hr` · `/api/v2/hr`)
 | Method | Path | Description |

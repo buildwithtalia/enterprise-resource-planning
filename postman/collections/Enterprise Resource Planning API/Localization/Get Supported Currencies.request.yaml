@@ -1,0 +1,5 @@
+$kind: http-request
+description: Lists every currency the ERP can convert monetary values into, with its symbol, decimal precision and base (USD) exchange rate.
+url: '{{baseUrl}}/api/localization/currencies'
+method: GET
+order: 2000

@@ -30,3 +30,12 @@ values:
   - key: status
     value: active
     description: '[object Object]'
+  - key: currency
+    value: EUR
+    description: Active currency (ISO 4217) sent via the X-Currency header / currency param
+  - key: language
+    value: fr
+    description: Active language code sent via the X-Language / Accept-Language header
+  - key: country
+    value: DE
+    description: Active location (ISO 3166-1 alpha-2) sent via the X-Country header / country param

@@ -1,8 +1,12 @@
+import { useLocalization } from '../context/LocalizationContext'
+
 interface HeaderProps {
   toggleSidebar: () => void
 }
 
 export default function Header({ toggleSidebar }: HeaderProps) {
+  const { currency, language, currencies, languages, setCurrency, setLanguage } = useLocalization()
+
   return (
     <header className="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-50">
       <div className="flex items-center justify-between px-6 py-4">
@@ -24,12 +28,40 @@ export default function Header({ toggleSidebar }: HeaderProps) {
 
         <div className="flex items-center space-x-4">
           <div className="flex items-center space-x-2">
-            <div className="w-3 h-3 bg-green-500 rounded-full animate-pulse"></div>
-            <span className="text-sm text-gray-600">Backend Running</span>
+            <label htmlFor="locale-language" className="sr-only">Language</label>
+            <select
+              id="locale-language"
+              aria-label="Language"
+              value={language}
+              onChange={(e) => setLanguage(e.target.value)}
+              className="px-2 py-1 text-sm border border-gray-200 rounded-lg bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              {Object.values(languages).map((lang) => (
+                <option key={lang.code} value={lang.code}>
+                  {lang.nativeName}
+                </option>
+              ))}
+            </select>
+
+            <label htmlFor="locale-currency" className="sr-only">Currency</label>
+            <select
+              id="locale-currency"
+              aria-label="Currency"
+              value={currency}
+              onChange={(e) => setCurrency(e.target.value)}
+              className="px-2 py-1 text-sm border border-gray-200 rounded-lg bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              {Object.values(currencies).map((cur) => (
+                <option key={cur.code} value={cur.code}>
+                  {cur.code} ({cur.symbol})
+                </option>
+              ))}
+            </select>
           </div>
 
-          <div className="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm font-medium">
-            Microservices Architecture
+          <div className="flex items-center space-x-2">
+            <div className="w-3 h-3 bg-green-500 rounded-full animate-pulse"></div>
+            <span className="text-sm text-gray-600">Backend Running</span>
           </div>
         </div>
       </div>

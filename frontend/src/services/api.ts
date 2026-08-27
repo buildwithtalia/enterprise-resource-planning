@@ -1,4 +1,9 @@
 import axios from 'axios'
+import { DEFAULT_CURRENCY, DEFAULT_LANGUAGE } from '../i18n/localization'
+
+export const CURRENCY_STORAGE_KEY = 'erp.currency'
+export const LANGUAGE_STORAGE_KEY = 'erp.language'
+export const COUNTRY_STORAGE_KEY = 'erp.country'
 
 const api = axios.create({
   baseURL: '',
@@ -6,6 +11,50 @@ const api = axios.create({
     'Content-Type': 'application/json',
   },
 })
+
+// Attach the caller's active locale to every request so the backend can
+// return monetary values in the chosen currency and localised labels.
+api.interceptors.request.use((config) => {
+  if (typeof window !== 'undefined') {
+    const currency = window.localStorage.getItem(CURRENCY_STORAGE_KEY) || DEFAULT_CURRENCY
+    const language = window.localStorage.getItem(LANGUAGE_STORAGE_KEY) || DEFAULT_LANGUAGE
+    const country = window.localStorage.getItem(COUNTRY_STORAGE_KEY)
+    config.headers = config.headers ?? {}
+    config.headers['X-Currency'] = currency
+    config.headers['X-Language'] = language
+    config.headers['Accept-Language'] = language
+    if (country) config.headers['X-Country'] = country
+  }
+  return config
+})
+
+// Localization API
+export const getLocalizationInfo = async () => {
+  const response = await api.get('/api/localization')
+  return response.data?.data ?? response.data
+}
+
+export const getSupportedCurrencies = async () => {
+  const response = await api.get('/api/localization/currencies')
+  const data = response.data?.data ?? response.data
+  return data?.currencies ?? []
+}
+
+export const getSupportedLanguages = async () => {
+  const response = await api.get('/api/localization/languages')
+  const data = response.data?.data ?? response.data
+  return data?.languages ?? []
+}
+
+export const resolveLocale = async (params: { country?: string; currency?: string; lang?: string }) => {
+  const response = await api.get('/api/localization/resolve', { params })
+  return response.data?.data ?? response.data
+}
+
+export const convertCurrency = async (amount: number, to: string, from = 'USD') => {
+  const response = await api.get('/api/localization/convert', { params: { amount, to, from } })
+  return response.data?.data ?? response.data
+}
 
 // Health and Info
 export const getHealth = async () => {

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useLocalization } from '../context/LocalizationContext'
 import * as Sentry from '@sentry/react'
 import ModulePage from '../components/ModulePage'
 import {
@@ -54,6 +55,7 @@ interface CategoryRow {
 }
 
 export default function InventoryModule() {
+  const { formatCurrency } = useLocalization()
   const [activeTab, setActiveTab] = useState<'items' | 'lowstock' | 'categories'>('items')
   const [items, setItems] = useState<InventoryItem[]>([])
   const [lowStock, setLowStock] = useState<InventoryItem[]>([])
@@ -251,7 +253,7 @@ export default function InventoryModule() {
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 mb-6">
         <div className="stat-card border-blue-500"><p className="text-sm font-medium text-gray-600">Total Items</p><p className="text-3xl font-bold text-gray-900 mt-2">{valuation?.totalItems ?? items.length}</p></div>
-        <div className="stat-card border-green-500"><p className="text-sm font-medium text-gray-600">Total Value</p><p className="text-2xl font-bold text-gray-900 mt-2">${(valuation?.totalValue ?? 0).toLocaleString()}</p></div>
+        <div className="stat-card border-green-500"><p className="text-sm font-medium text-gray-600">Total Value</p><p className="text-2xl font-bold text-gray-900 mt-2">{formatCurrency((valuation?.totalValue ?? 0))}</p></div>
         <div className="stat-card border-red-500"><p className="text-sm font-medium text-gray-600">Low Stock</p><p className="text-3xl font-bold text-gray-900 mt-2">{lowStockCount}</p></div>
         <div className="stat-card border-purple-500"><p className="text-sm font-medium text-gray-600">Categories</p><p className="text-3xl font-bold text-gray-900 mt-2">{categories.length || allCategories.length}</p></div>
       </div>
@@ -394,7 +396,7 @@ export default function InventoryModule() {
                           <td className={`px-6 py-4 whitespace-nowrap text-sm text-right ${isLow ? 'font-bold text-red-700' : 'text-gray-900'}`}>{i.quantityOnHand}</td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-900">{i.availableQuantity}</td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-600">{i.reorderPoint}</td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-900">${i.unitPrice.toLocaleString()}</td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-900">{formatCurrency(i.unitPrice)}</td>
                           <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium space-x-2">
                             <button onClick={() => handleView(i.id)} className="text-blue-600 hover:text-blue-900">View</button>
                             <button onClick={() => handleEdit(i)} className="text-indigo-600 hover:text-indigo-900">Edit</button>
@@ -434,7 +436,7 @@ export default function InventoryModule() {
                       <div><label className="text-sm font-medium text-gray-500">Reserved</label><p className="text-base text-gray-900">{selected.reservedQuantity}</p></div>
                     </div>
                     <div className="grid grid-cols-3 gap-4">
-                      <div><label className="text-sm font-medium text-gray-500">Unit Price</label><p className="text-base text-gray-900">${selected.unitPrice.toLocaleString()}</p></div>
+                      <div><label className="text-sm font-medium text-gray-500">Unit Price</label><p className="text-base text-gray-900">{formatCurrency(selected.unitPrice)}</p></div>
                       <div><label className="text-sm font-medium text-gray-500">Reorder Point</label><p className="text-base text-gray-900">{selected.reorderPoint}</p></div>
                       <div><label className="text-sm font-medium text-gray-500">Reorder Qty</label><p className="text-base text-gray-900">{selected.reorderQuantity}</p></div>
                     </div>
@@ -497,7 +499,7 @@ export default function InventoryModule() {
                   <h4 className="text-lg font-semibold text-gray-900 mb-2">{c.name}</h4>
                   <div className="space-y-2 text-sm">
                     <div className="flex justify-between"><span className="text-gray-600">Items</span><span className="font-medium text-gray-900">{c.itemCount}</span></div>
-                    <div className="flex justify-between"><span className="text-gray-600">Total value</span><span className="font-medium text-gray-900">${c.totalValue.toLocaleString()}</span></div>
+                    <div className="flex justify-between"><span className="text-gray-600">Total value</span><span className="font-medium text-gray-900">{formatCurrency(c.totalValue)}</span></div>
                   </div>
                 </div>
               ))}

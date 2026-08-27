@@ -62,6 +62,8 @@ security:
 tags:
   - name: System
     description: System-level endpoints for health checks and API information
+  - name: Localization
+    description: Location-based currency and language support. Send an `X-Currency`, `X-Language`, `X-Country`, or `Accept-Language` header (or the `currency`, `lang`, `country` query params) on any request to receive monetary values converted into the chosen currency and status labels translated into the chosen language.
   - name: Human Resources
     description: Employee and department management
   - name: Payroll
@@ -117,6 +119,203 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiInfoResponse'
+
+  /localization:
+    get:
+      tags:
+        - Localization
+      summary: Get Localization Info
+      description: Returns the supported currencies, languages and countries along with the caller's resolved active locale.
+      operationId: getLocalizationInfo
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/CurrencyHeader'
+        - $ref: '#/components/parameters/LanguageHeader'
+        - $ref: '#/components/parameters/CountryHeader'
+      responses:
+        '200':
+          description: Localization information retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LocalizationInfoResponse'
+
+  /localization/currencies:
+    get:
+      tags:
+        - Localization
+      summary: Get Supported Currencies
+      description: Lists every currency the ERP can convert monetary values into, with its symbol, decimal precision and base (USD) exchange rate.
+      operationId: getSupportedCurrencies
+      security: []
+      responses:
+        '200':
+          description: Supported currencies retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      currencies:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Currency'
+                  timestamp:
+                    type: string
+                    format: date-time
+
+  /localization/languages:
+    get:
+      tags:
+        - Localization
+      summary: Get Supported Languages
+      description: Lists every display language the ERP can localise labels into.
+      operationId: getSupportedLanguages
+      security: []
+      responses:
+        '200':
+          description: Supported languages retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      languages:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Language'
+                  timestamp:
+                    type: string
+                    format: date-time
+
+  /localization/countries:
+    get:
+      tags:
+        - Localization
+      summary: Get Supported Countries
+      description: Lists supported countries and the default currency and language for each location.
+      operationId: getSupportedCountries
+      security: []
+      responses:
+        '200':
+          description: Supported countries retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      countries:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/CountryLocale'
+                  timestamp:
+                    type: string
+                    format: date-time
+
+  /localization/resolve:
+    get:
+      tags:
+        - Localization
+      summary: Resolve Locale
+      description: Resolves an effective locale (currency + language) from a location and/or explicit currency/language preferences.
+      operationId: resolveLocale
+      security: []
+      parameters:
+        - name: country
+          in: query
+          description: ISO 3166-1 alpha-2 country code (e.g. `DE`, `JP`).
+          schema:
+            type: string
+        - name: currency
+          in: query
+          description: ISO 4217 currency code to force (e.g. `EUR`).
+          schema:
+            type: string
+        - name: lang
+          in: query
+          description: Language code to force (e.g. `fr`).
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Locale resolved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/ResolvedLocale'
+                  timestamp:
+                    type: string
+                    format: date-time
+
+  /localization/convert:
+    get:
+      tags:
+        - Localization
+      summary: Convert Currency
+      description: Converts a monetary amount between two supported currencies using the USD base rate.
+      operationId: convertCurrency
+      security: []
+      parameters:
+        - name: amount
+          in: query
+          required: true
+          description: Amount to convert.
+          schema:
+            type: number
+            format: float
+        - name: from
+          in: query
+          description: Source currency code. Defaults to the base currency (USD).
+          schema:
+            type: string
+            default: USD
+        - name: to
+          in: query
+          description: Target currency code. Defaults to the caller's active currency.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Amount converted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/CurrencyConversion'
+                  timestamp:
+                    type: string
+                    format: date-time
+        '400':
+          $ref: '#/components/responses/BadRequestError'
 
   /hr/employees:
     get:
@@ -1126,6 +1325,33 @@ components:
       schema:
         type: string
 
+    CurrencyHeader:
+      name: X-Currency
+      in: header
+      required: false
+      description: ISO 4217 currency code. Monetary values in the response are converted into this currency. Defaults to USD.
+      schema:
+        type: string
+        example: EUR
+
+    LanguageHeader:
+      name: X-Language
+      in: header
+      required: false
+      description: Language code used to localise status labels. Defaults to English (`en`). `Accept-Language` is honoured as a fallback.
+      schema:
+        type: string
+        example: fr
+
+    CountryHeader:
+      name: X-Country
+      in: header
+      required: false
+      description: ISO 3166-1 alpha-2 country code. Resolves the default currency and language for that location when they are not set explicitly.
+      schema:
+        type: string
+        example: DE
+
   responses:
     BadRequestError:
       description: Invalid request parameters or body
@@ -1212,6 +1438,129 @@ components:
             timestamp: "2024-01-15T10:30:00Z"
 
   schemas:
+    Currency:
+      type: object
+      properties:
+        code:
+          type: string
+          example: EUR
+        name:
+          type: string
+          example: Euro
+        symbol:
+          type: string
+          example: "€"
+        decimals:
+          type: integer
+          example: 2
+        rate:
+          type: number
+          format: float
+          description: Value of 1 USD expressed in this currency.
+          example: 0.92
+
+    Language:
+      type: object
+      properties:
+        code:
+          type: string
+          example: fr
+        name:
+          type: string
+          example: French
+        nativeName:
+          type: string
+          example: "Français"
+
+    CountryLocale:
+      type: object
+      properties:
+        code:
+          type: string
+          example: DE
+        name:
+          type: string
+          example: Germany
+        currency:
+          type: string
+          example: EUR
+        language:
+          type: string
+          example: de
+
+    ResolvedLocale:
+      type: object
+      properties:
+        country:
+          type: string
+          nullable: true
+          example: DE
+        currency:
+          type: string
+          example: EUR
+        language:
+          type: string
+          example: de
+        currencyInfo:
+          $ref: '#/components/schemas/Currency'
+
+    CurrencyConversion:
+      type: object
+      properties:
+        amount:
+          type: number
+          format: float
+          example: 100
+        from:
+          type: string
+          example: USD
+        to:
+          type: string
+          example: EUR
+        convertedAmount:
+          type: number
+          format: float
+          example: 92
+        formatted:
+          type: string
+          example: "€92.00"
+
+    LocalizationInfoResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: object
+          properties:
+            activeLocale:
+              $ref: '#/components/schemas/ResolvedLocale'
+            defaultCurrency:
+              type: string
+              example: USD
+            defaultLanguage:
+              type: string
+              example: en
+            baseCurrency:
+              type: string
+              example: USD
+            currencies:
+              type: array
+              items:
+                $ref: '#/components/schemas/Currency'
+            languages:
+              type: array
+              items:
+                $ref: '#/components/schemas/Language'
+            countries:
+              type: array
+              items:
+                $ref: '#/components/schemas/CountryLocale'
+        timestamp:
+          type: string
+          format: date-time
+
     SuccessResponse:
       type: object
       required:
@@ -1392,10 +1741,18 @@ components:
           type: string
           format: date
           example: "2024-01-15"
+        currency:
+          type: string
+          description: ISO 4217 code the salary is expressed in (driven by the request locale).
+          example: "USD"
         status:
           type: string
           enum: [active, inactive, onLeave, terminated]
           example: "active"
+        statusLabel:
+          type: string
+          description: Status translated into the request's active language.
+          example: "Active"
         phoneNumber:
           type: string
           example: "+1-555-0123"
@@ -1641,10 +1998,18 @@ components:
           type: number
           format: double
           example: 0.00
+        currency:
+          type: string
+          description: ISO 4217 code the monetary fields are expressed in (driven by the request locale).
+          example: "USD"
         status:
           type: string
           enum: [pending, approved, paid]
           example: "pending"
+        statusLabel:
+          type: string
+          description: Status translated into the request's active language.
+          example: "Pending"
         createdAt:
           type: string
           format: date-time
@@ -1764,6 +2129,18 @@ components:
           type: number
           format: double
           example: 12500.00
+        country:
+          type: string
+          description: ISO 3166-1 alpha-2 country code for the customer's location.
+          example: "GB"
+        billingCurrency:
+          type: string
+          description: The customer's preferred billing currency, derived from their location.
+          example: "GBP"
+        currency:
+          type: string
+          description: ISO 4217 code the monetary fields in this response are expressed in (driven by the request locale).
+          example: "USD"
         paymentTerms:
           type: string
           example: "Net 30"
@@ -1771,6 +2148,10 @@ components:
           type: string
           enum: [active, inactive, suspended]
           example: "active"
+        statusLabel:
+          type: string
+          description: Status translated into the request's active language.
+          example: "Active"
         createdAt:
           type: string
           format: date-time
@@ -1812,6 +2193,14 @@ components:
         paymentTerms:
           type: string
           example: "Net 30"
+        country:
+          type: string
+          description: ISO 3166-1 alpha-2 country code for the customer's location. Sets the default billing currency.
+          example: "GB"
+        currency:
+          type: string
+          description: Preferred billing currency (ISO 4217). Defaults to the country's currency when omitted.
+          example: "GBP"
 
     Invoice:
       type: object
@@ -1864,10 +2253,18 @@ components:
           type: number
           format: double
           example: 10800.00
+        currency:
+          type: string
+          description: ISO 4217 code the monetary fields are expressed in (driven by the request locale).
+          example: "USD"
         status:
           type: string
           enum: [draft, pending, paid, overdue, cancelled]
           example: "pending"
+        statusLabel:
+          type: string
+          description: Status translated into the request's active language.
+          example: "Pending"
         items:
           type: array
           items:

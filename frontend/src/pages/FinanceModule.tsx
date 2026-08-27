@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useLocalization } from '../context/LocalizationContext'
 import ModulePage from '../components/ModulePage'
 import {
   getBudgets,
@@ -33,6 +34,7 @@ interface FinancialReport {
 }
 
 export default function FinanceModule() {
+  const { formatCurrency } = useLocalization()
   const [budgets, setBudgets] = useState<Budget[]>([])
   const [departments, setDepartments] = useState<Department[]>([])
   const [report, setReport] = useState<FinancialReport | null>(null)
@@ -152,9 +154,9 @@ export default function FinanceModule() {
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 mb-6">
         <div className="stat-card border-green-500"><p className="text-sm font-medium text-gray-600">Active Budgets</p><p className="text-3xl font-bold text-gray-900 mt-2">{active}</p></div>
-        <div className="stat-card border-blue-500"><p className="text-sm font-medium text-gray-600">Total Allocated</p><p className="text-2xl font-bold text-gray-900 mt-2">${totalAllocated.toLocaleString()}</p></div>
-        <div className="stat-card border-purple-500"><p className="text-sm font-medium text-gray-600">Total Spent</p><p className="text-2xl font-bold text-gray-900 mt-2">${totalSpent.toLocaleString()}</p></div>
-        <div className="stat-card border-yellow-500"><p className="text-sm font-medium text-gray-600">Remaining</p><p className="text-2xl font-bold text-gray-900 mt-2">${totalRemaining.toLocaleString()}</p></div>
+        <div className="stat-card border-blue-500"><p className="text-sm font-medium text-gray-600">Total Allocated</p><p className="text-2xl font-bold text-gray-900 mt-2">{formatCurrency(totalAllocated)}</p></div>
+        <div className="stat-card border-purple-500"><p className="text-sm font-medium text-gray-600">Total Spent</p><p className="text-2xl font-bold text-gray-900 mt-2">{formatCurrency(totalSpent)}</p></div>
+        <div className="stat-card border-yellow-500"><p className="text-sm font-medium text-gray-600">Remaining</p><p className="text-2xl font-bold text-gray-900 mt-2">{formatCurrency(totalRemaining)}</p></div>
       </div>
 
       <div className="mb-6 border-b border-gray-200">
@@ -252,9 +254,9 @@ export default function FinanceModule() {
                         <tr key={b.id} className="hover:bg-gray-50">
                           <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{deptName(b.departmentId)}</td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{b.fiscalYear}{b.quarter ? ` / Q${b.quarter}` : ''}</td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-900">${b.allocatedAmount.toLocaleString()}</td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-900">${b.spentAmount.toLocaleString()}</td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-900">${b.remainingAmount.toLocaleString()}</td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-900">{formatCurrency(b.allocatedAmount)}</td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-900">{formatCurrency(b.spentAmount)}</td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-900">{formatCurrency(b.remainingAmount)}</td>
                           <td className="px-6 py-4 whitespace-nowrap">
                             <div className="w-32 bg-gray-200 rounded-full h-2">
                               <div className={`h-2 rounded-full ${pct > 100 ? 'bg-red-500' : pct > 80 ? 'bg-yellow-500' : 'bg-green-500'}`} style={{ width: `${Math.min(pct, 100)}%` }} />
@@ -292,9 +294,9 @@ export default function FinanceModule() {
                       <div><label className="text-sm font-medium text-gray-500">Quarter</label><p className="text-base text-gray-900">{selected.quarter || 'Full Year'}</p></div>
                     </div>
                     <div className="grid grid-cols-3 gap-4">
-                      <div><label className="text-sm font-medium text-gray-500">Allocated</label><p className="text-base text-gray-900">${selected.allocatedAmount.toLocaleString()}</p></div>
-                      <div><label className="text-sm font-medium text-gray-500">Spent</label><p className="text-base text-gray-900">${selected.spentAmount.toLocaleString()}</p></div>
-                      <div><label className="text-sm font-medium text-gray-500">Remaining</label><p className="text-base font-semibold text-gray-900">${selected.remainingAmount.toLocaleString()}</p></div>
+                      <div><label className="text-sm font-medium text-gray-500">Allocated</label><p className="text-base text-gray-900">{formatCurrency(selected.allocatedAmount)}</p></div>
+                      <div><label className="text-sm font-medium text-gray-500">Spent</label><p className="text-base text-gray-900">{formatCurrency(selected.spentAmount)}</p></div>
+                      <div><label className="text-sm font-medium text-gray-500">Remaining</label><p className="text-base font-semibold text-gray-900">{formatCurrency(selected.remainingAmount)}</p></div>
                     </div>
                     {utilization?.utilizationPercentage != null && (
                       <div className="p-3 bg-blue-50 rounded">
@@ -335,15 +337,15 @@ export default function FinanceModule() {
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div className="p-4 bg-green-50 rounded-lg">
                   <p className="text-sm font-medium text-green-700">Revenue</p>
-                  <p className="text-2xl font-bold text-green-900 mt-1">${(report.data?.revenue || 0).toLocaleString()}</p>
+                  <p className="text-2xl font-bold text-green-900 mt-1">{formatCurrency((report.data?.revenue || 0))}</p>
                 </div>
                 <div className="p-4 bg-red-50 rounded-lg">
                   <p className="text-sm font-medium text-red-700">Expenses</p>
-                  <p className="text-2xl font-bold text-red-900 mt-1">${(report.data?.expenses || 0).toLocaleString()}</p>
+                  <p className="text-2xl font-bold text-red-900 mt-1">{formatCurrency((report.data?.expenses || 0))}</p>
                 </div>
                 <div className="p-4 bg-blue-50 rounded-lg">
                   <p className="text-sm font-medium text-blue-700">Profit</p>
-                  <p className="text-2xl font-bold text-blue-900 mt-1">${(report.data?.profit || 0).toLocaleString()}</p>
+                  <p className="text-2xl font-bold text-blue-900 mt-1">{formatCurrency((report.data?.profit || 0))}</p>
                 </div>
               </div>
             </div>

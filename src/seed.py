@@ -106,11 +106,14 @@ def seed() -> None:
         # Customers
         db.session.add_all([
             Customer(id="cust-001", name="Globex Corp", email="ap@globex.com", phone="+1-555-0100",
-                     address="123 Globex Way", credit_limit=100_000, current_balance=24_000, status="active"),
-            Customer(id="cust-002", name="Initech", email="ap@initech.com", phone="+1-555-0101",
-                     address="456 Initech Plaza", credit_limit=75_000, current_balance=12_500, status="active"),
-            Customer(id="cust-003", name="Hooli", email="finance@hooli.com", phone="+1-555-0102",
-                     address="1 Hooli Campus", credit_limit=250_000, current_balance=58_000, status="active"),
+                     address="123 Globex Way", country="US", currency="USD",
+                     credit_limit=100_000, current_balance=24_000, status="active"),
+            Customer(id="cust-002", name="Initech", email="ap@initech.com", phone="+44-20-5550101",
+                     address="456 Initech Plaza", country="GB", currency="GBP",
+                     credit_limit=75_000, current_balance=12_500, status="active"),
+            Customer(id="cust-003", name="Hooli", email="finance@hooli.com", phone="+49-30-5550102",
+                     address="1 Hooli Campus", country="DE", currency="EUR",
+                     credit_limit=250_000, current_balance=58_000, status="active"),
         ])
         db.session.flush()
 

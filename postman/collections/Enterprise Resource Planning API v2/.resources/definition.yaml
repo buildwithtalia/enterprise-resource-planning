@@ -12,6 +12,12 @@ variables:
     value: 'http://localhost:3004'
   - key: authToken
     value: ''
+  - key: currency
+    value: 'EUR'
+  - key: language
+    value: 'fr'
+  - key: country
+    value: 'DE'
 auth:
   type: bearer
   credentials:
