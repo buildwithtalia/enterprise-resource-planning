@@ -1,0 +1,5 @@
+$kind: http-request
+description: Lists every display language the ERP can localise labels into.
+url: '{{baseUrl}}/api/localization/languages'
+method: GET
+order: 3000

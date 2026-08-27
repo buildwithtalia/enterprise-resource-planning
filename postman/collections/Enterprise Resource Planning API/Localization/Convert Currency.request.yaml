@@ -1,0 +1,15 @@
+$kind: http-request
+description: Converts a monetary amount between two supported currencies using the USD base rate.
+url: '{{baseUrl}}/api/localization/convert'
+method: GET
+queryParams:
+  - key: amount
+    value: '1000'
+    description: Amount to convert
+  - key: from
+    value: 'USD'
+    description: Source currency code (defaults to USD)
+  - key: to
+    value: '{{currency}}'
+    description: Target currency code
+order: 6000

@@ -1,0 +1,10 @@
+$kind: collection
+name: Localization
+description: |-
+  Location-based currency and language support.
+
+  Send an `X-Currency`, `X-Language`, `X-Country`, or `Accept-Language` header
+  (or the `currency`, `lang`, `country` query params) on any request in this
+  collection to receive monetary values converted into the chosen currency and
+  status labels translated into the chosen language.
+order: 500

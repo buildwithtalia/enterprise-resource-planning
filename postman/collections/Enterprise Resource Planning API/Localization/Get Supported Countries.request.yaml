@@ -1,0 +1,5 @@
+$kind: http-request
+description: Lists supported countries and the default currency and language for each location.
+url: '{{baseUrl}}/api/localization/countries'
+method: GET
+order: 4000

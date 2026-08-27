@@ -1,0 +1,17 @@
+$kind: http-request
+description: Resolves an effective locale (currency + language) from a location and/or explicit currency/language preferences.
+url: '{{baseUrl}}/api/v2/localization/resolve'
+method: GET
+queryParams:
+  - key: country
+    value: '{{country}}'
+    description: ISO 3166-1 alpha-2 country code (e.g. DE, JP)
+  - key: currency
+    value: ''
+    description: ISO 4217 currency code to force (e.g. EUR)
+    disabled: true
+  - key: lang
+    value: ''
+    description: Language code to force (e.g. fr)
+    disabled: true
+order: 5000
