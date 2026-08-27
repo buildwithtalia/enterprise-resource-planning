@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useLocalization } from '../context/LocalizationContext'
 import ModulePage from '../components/ModulePage'
 import {
   getCustomers,
@@ -40,6 +41,7 @@ interface Invoice {
 }
 
 export default function BillingModule() {
+  const { formatCurrency } = useLocalization()
   const [activeTab, setActiveTab] = useState<'customers' | 'invoices'>('customers')
   const [customers, setCustomers] = useState<Customer[]>([])
   const [invoices, setInvoices] = useState<Invoice[]>([])
@@ -221,7 +223,7 @@ export default function BillingModule() {
         paymentDate: paymentForm.paymentDate,
         paymentMethod: paymentForm.paymentMethod,
       })
-      flashSuccess(`Payment of $${parseFloat(paymentForm.amount).toLocaleString()} recorded.`)
+      flashSuccess(`Payment of ${formatCurrency(parseFloat(paymentForm.amount))} recorded.`)
       setShowRecordPayment(false)
       setSelectedInvoice(null)
       loadInvoices()
@@ -308,11 +310,11 @@ export default function BillingModule() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
         <div className="card">
           <p className="text-sm font-medium text-gray-600">Total Invoiced</p>
-          <p className="text-2xl font-bold text-gray-900 mt-1">${totalInvoiced.toLocaleString()}</p>
+          <p className="text-2xl font-bold text-gray-900 mt-1">{formatCurrency(totalInvoiced)}</p>
         </div>
         <div className="card">
           <p className="text-sm font-medium text-gray-600">Outstanding Balance</p>
-          <p className="text-2xl font-bold text-gray-900 mt-1">${totalOutstanding.toLocaleString()}</p>
+          <p className="text-2xl font-bold text-gray-900 mt-1">{formatCurrency(totalOutstanding)}</p>
         </div>
       </div>
 
@@ -482,8 +484,8 @@ export default function BillingModule() {
                         <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{c.name}</td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">{c.email}</td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">{c.phone}</td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-900">${c.currentBalance.toLocaleString()}</td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-900">${c.creditLimit.toLocaleString()}</td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-900">{formatCurrency(c.currentBalance)}</td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-900">{formatCurrency(c.creditLimit)}</td>
                         <td className="px-6 py-4 whitespace-nowrap">
                           <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${statusBadge(c.status)}`}>
                             {c.status}
@@ -521,8 +523,8 @@ export default function BillingModule() {
                     <div><label className="text-sm font-medium text-gray-500">Phone</label><p className="text-base text-gray-900">{selectedCustomer.phone || '—'}</p></div>
                     <div><label className="text-sm font-medium text-gray-500">Address</label><p className="text-base text-gray-900">{selectedCustomer.address || '—'}</p></div>
                     <div className="grid grid-cols-2 gap-4">
-                      <div><label className="text-sm font-medium text-gray-500">Current Balance</label><p className="text-base text-gray-900">${selectedCustomer.currentBalance.toLocaleString()}</p></div>
-                      <div><label className="text-sm font-medium text-gray-500">Credit Limit</label><p className="text-base text-gray-900">${selectedCustomer.creditLimit.toLocaleString()}</p></div>
+                      <div><label className="text-sm font-medium text-gray-500">Current Balance</label><p className="text-base text-gray-900">{formatCurrency(selectedCustomer.currentBalance)}</p></div>
+                      <div><label className="text-sm font-medium text-gray-500">Credit Limit</label><p className="text-base text-gray-900">{formatCurrency(selectedCustomer.creditLimit)}</p></div>
                     </div>
                     <div>
                       <label className="text-sm font-medium text-gray-500">Status</label>
@@ -706,7 +708,7 @@ export default function BillingModule() {
                   <div className="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-lg text-sm text-blue-800">
                     <p><strong>Invoice:</strong> {selectedInvoice.invoiceNumber}</p>
                     <p><strong>Customer:</strong> {customerNameById(selectedInvoice.customerId)}</p>
-                    <p><strong>Balance Due:</strong> ${selectedInvoice.balanceDue.toLocaleString()}</p>
+                    <p><strong>Balance Due:</strong> {formatCurrency(selectedInvoice.balanceDue)}</p>
                   </div>
                   <form onSubmit={handleRecordPayment} className="space-y-4">
                     <div>
@@ -801,8 +803,8 @@ export default function BillingModule() {
                           <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
                             {inv.issueDate} → {inv.dueDate}
                           </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-900">${inv.totalAmount.toLocaleString()}</td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-900">${inv.balanceDue.toLocaleString()}</td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-900">{formatCurrency(inv.totalAmount)}</td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-900">{formatCurrency(inv.balanceDue)}</td>
                           <td className="px-6 py-4 whitespace-nowrap">
                             <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${statusBadge(isOverdue ? 'overdue' : inv.status)}`}>
                               {isOverdue ? 'overdue' : inv.status}
@@ -860,13 +862,13 @@ export default function BillingModule() {
                       <div><label className="text-sm font-medium text-gray-500">Due Date</label><p className="text-base text-gray-900">{selectedInvoice.dueDate || '—'}</p></div>
                     </div>
                     <div className="grid grid-cols-3 gap-4">
-                      <div><label className="text-sm font-medium text-gray-500">Subtotal</label><p className="text-base text-gray-900">${selectedInvoice.subtotal.toLocaleString()}</p></div>
-                      <div><label className="text-sm font-medium text-gray-500">Tax</label><p className="text-base text-gray-900">${selectedInvoice.taxAmount.toLocaleString()}</p></div>
-                      <div><label className="text-sm font-medium text-gray-500">Total</label><p className="text-base font-semibold text-gray-900">${selectedInvoice.totalAmount.toLocaleString()}</p></div>
+                      <div><label className="text-sm font-medium text-gray-500">Subtotal</label><p className="text-base text-gray-900">{formatCurrency(selectedInvoice.subtotal)}</p></div>
+                      <div><label className="text-sm font-medium text-gray-500">Tax</label><p className="text-base text-gray-900">{formatCurrency(selectedInvoice.taxAmount)}</p></div>
+                      <div><label className="text-sm font-medium text-gray-500">Total</label><p className="text-base font-semibold text-gray-900">{formatCurrency(selectedInvoice.totalAmount)}</p></div>
                     </div>
                     <div className="grid grid-cols-2 gap-4">
-                      <div><label className="text-sm font-medium text-gray-500">Paid</label><p className="text-base text-gray-900">${selectedInvoice.paidAmount.toLocaleString()}</p></div>
-                      <div><label className="text-sm font-medium text-gray-500">Balance Due</label><p className="text-base font-semibold text-gray-900">${selectedInvoice.balanceDue.toLocaleString()}</p></div>
+                      <div><label className="text-sm font-medium text-gray-500">Paid</label><p className="text-base text-gray-900">{formatCurrency(selectedInvoice.paidAmount)}</p></div>
+                      <div><label className="text-sm font-medium text-gray-500">Balance Due</label><p className="text-base font-semibold text-gray-900">{formatCurrency(selectedInvoice.balanceDue)}</p></div>
                     </div>
                     <div>
                       <label className="text-sm font-medium text-gray-500">Status</label>
@@ -882,7 +884,7 @@ export default function BillingModule() {
                         <ul className="mt-1 list-disc list-inside text-sm text-gray-900">
                           {selectedInvoice.items.map((it: any, idx: number) => (
                             <li key={idx}>
-                              {it.description || 'Item'} — qty {it.quantity ?? 1} @ ${Number(it.unitPrice ?? 0).toLocaleString()} = ${Number(it.total ?? 0).toLocaleString()}
+                              {it.description || 'Item'} — qty {it.quantity ?? 1} @ {formatCurrency(Number(it.unitPrice ?? 0))} = {formatCurrency(Number(it.total ?? 0))}
                             </li>
                           ))}
                         </ul>
